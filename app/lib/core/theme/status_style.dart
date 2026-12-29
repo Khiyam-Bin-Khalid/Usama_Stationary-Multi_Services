@@ -30,7 +30,7 @@ class StatusStyle {
   }
 }
 
-/// Small pill badge used for order/payment/job statuses and stock flags.
+/// Small badge used for order/payment/job statuses and stock flags.
 class StatusBadge extends StatelessWidget {
   final String label;
   final StatusTone tone;
@@ -44,13 +44,13 @@ class StatusBadge extends StatelessWidget {
     final bg = solid ? style.foreground : style.background;
     final fg = solid ? Colors.white : style.foreground;
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       decoration: BoxDecoration(
         color: bg,
-        borderRadius: BorderRadius.circular(999),
+        borderRadius: BorderRadius.circular(6),
         border: style.outlined && !solid ? Border.all(color: AppColors.border) : null,
       ),
-      child: Text(label, style: TextStyle(color: fg, fontSize: 12, fontWeight: FontWeight.w700)),
+      child: Text(label, style: TextStyle(color: fg, fontSize: 12, fontWeight: FontWeight.w500)),
     );
   }
 }

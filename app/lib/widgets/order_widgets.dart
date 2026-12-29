@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'ledger.dart';
 import '../core/format.dart';
 import '../core/roles.dart';
 import '../core/theme/app_colors.dart';
@@ -19,7 +20,7 @@ class OrderItemTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
     return Padding(
-      padding: EdgeInsets.symmetric(vertical: dense ? 6 : 10),
+      padding: EdgeInsets.symmetric(vertical: dense ? 8 : 12),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
@@ -29,7 +30,7 @@ class OrderItemTile extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(item.name, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w600)),
+                Text(item.name, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w500)),
                 const SizedBox(height: 2),
                 Text(
                   [if (item.sku != null) 'SKU ${item.sku}', '${item.quantity} × ${formatCurrency(item.unitPrice)}'].join(' · '),
@@ -39,7 +40,7 @@ class OrderItemTile extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 12),
-          Text(formatCurrency(item.lineTotal), style: const TextStyle(fontWeight: FontWeight.w700)),
+          Text(formatCurrency(item.lineTotal), style: const TextStyle(fontWeight: FontWeight.w600)),
         ],
       ),
     );
@@ -76,16 +77,14 @@ class OrderTotals extends StatelessWidget {
               color: AppColors.success),
         _row(context, 'Delivery charges', deliveryFee > 0 ? formatCurrency(deliveryFee) : 'Free'),
         if (taxAmount > 0) _row(context, taxRate > 0 ? 'Tax (${taxRate.toStringAsFixed(taxRate.truncateToDouble() == taxRate ? 0 : 1)}%)' : 'Tax', formatCurrency(taxAmount)),
-        const Divider(height: 20),
-        _row(context, 'Grand total', formatCurrency(total), emphasize: true),
+        const SizedBox(height: 8),
+        RuledTotal(label: 'Grand total', value: formatCurrency(total)),
       ],
     );
   }
 
-  Widget _row(BuildContext context, String label, String value, {bool emphasize = false, Color? color}) {
-    final style = emphasize
-        ? Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)
-        : Theme.of(context).textTheme.bodyMedium?.copyWith(color: color);
+  Widget _row(BuildContext context, String label, String value, {Color? color}) {
+    final style = Theme.of(context).textTheme.bodyMedium?.copyWith(color: color);
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 4),
       child: Row(
@@ -192,7 +191,7 @@ class _TimelineRow extends StatelessWidget {
                 children: [
                   Text(label,
                       style: TextStyle(
-                        fontWeight: current || done ? FontWeight.w700 : FontWeight.w500,
+                        fontWeight: current || done ? FontWeight.w600 : FontWeight.w400,
                         color: done || current ? AppColors.textPrimary : AppColors.textSecondary,
                       )),
                   Text(subtitle, style: Theme.of(context).textTheme.bodySmall),
@@ -244,7 +243,7 @@ class OrderThumbnails extends StatelessWidget {
             height: 40,
             alignment: Alignment.center,
             decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(6), border: Border.all(color: AppColors.border)),
-            child: Text('+$more', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+            child: Text('+$more', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
           ),
       ],
     );

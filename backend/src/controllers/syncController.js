@@ -36,10 +36,11 @@ const pushSales = asyncHandler(async (req, res) => {
 
   for (const saleInput of sales) {
     try {
-      const { cashierId, ...input } = saleInput;
+      const { cashierId, promotion, ...input } = saleInput;
       const cashier = await resolveCashier(req.user, cashierId); // eslint-disable-line no-await-in-loop
       const { sale, alreadyExisted } = await createSale({ // eslint-disable-line no-await-in-loop
         ...input,
+        offlinePromotion: { promotionId: promotion },
         recordedOffline: true,
         cashierId: cashier._id,
         cashierRole: cashier.role,

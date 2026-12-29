@@ -34,6 +34,14 @@ class PosCart extends Notifier<List<CartItem>> {
     state = state.where((i) => i.product.id != productId).toList();
   }
 
+  /// Takes on current prices; items no longer sold stay for the cashier to remove.
+  void refreshProducts(List<Product> products) {
+    final byId = {for (final p in products) p.id: p};
+    state = [
+      for (final item in state) CartItem(product: byId[item.product.id] ?? item.product, quantity: item.quantity),
+    ];
+  }
+
   void clear() => state = [];
 
   double get total => state.fold(0, (sum, i) => sum + i.lineTotal);

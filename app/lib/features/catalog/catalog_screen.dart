@@ -9,6 +9,7 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/status_style.dart';
 import '../../data/models/product.dart';
 import '../../data/models/promotion.dart';
+import '../../widgets/cart_message.dart';
 import '../../widgets/product_image.dart';
 import '../cart_checkout/shop_cart_provider.dart';
 
@@ -17,7 +18,7 @@ final catalogProductsProvider =
 final activePromotionsProvider = FutureProvider.autoDispose<List<Promotion>>((ref) => ref.watch(promotionApiProvider).active());
 
 bool productOnDeal(Product p, List<Promotion> promos) =>
-    promos.any((promo) => promo.categories.isEmpty || promo.categories.contains(p.category));
+    promos.any((promo) => promo.covers(p));
 
 /// Storefront home / products page. [showHero] renders the welcome banner +
 /// promotions strip (home); the Products page is the same grid with the
@@ -70,7 +71,7 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
         slivers: [
           if (widget.showHero)
             SliverResponsivePadding(
-              sliver: SliverToBoxAdapter(child: Padding(padding: const EdgeInsets.only(top: 16), child: _Hero(onShop: () => context.go('/shop/products')))),
+              sliver: SliverToBoxAdapter(child: Padding(padding: const EdgeInsets.only(top: 16), child: _Hero(products: productsAsync.valueOrNull ?? const [], onShop: () => context.go('/shop/products')))),
             ),
           promotionsAsync.maybeWhen(
             data: (promotions) => promotions.isEmpty || !(widget.showHero || widget.dealsOnly)
@@ -89,7 +90,7 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
                       widget.dealsOnly ? 'Deals' : (widget.showHero ? 'Shop by category' : 'Products'),
                       style: Theme.of(context).textTheme.titleLarge,
                     ),
-                    const SizedBox(height: 10),
+                    const SizedBox(height: 12),
                     TextField(
                       controller: _searchController,
                       decoration: InputDecoration(
@@ -107,20 +108,20 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
                       ),
                       onChanged: (v) => setState(() => _search = v.trim().toLowerCase()),
                     ),
-                    const SizedBox(height: 10),
+                    const SizedBox(height: 12),
                     SingleChildScrollView(
                       scrollDirection: Axis.horizontal,
                       child: Row(
                         children: [
                           ChoiceChip(label: const Text('All'), selected: _category == null, onSelected: (_) => setState(() => _category = null)),
-                          const SizedBox(width: 6),
+                          const SizedBox(width: 8),
                           for (final c in ProductCategory.all) ...[
                             ChoiceChip(
                               label: Text(ProductCategory.label(c)),
                               selected: _category == c,
                               onSelected: (_) => setState(() => _category = c),
                             ),
-                            const SizedBox(width: 6),
+                            const SizedBox(width: 8),
                           ],
                         ],
                       ),
@@ -151,7 +152,7 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
                   sliver: SliverGrid(
                     gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
                       crossAxisCount: context.productGridColumns,
-                      mainAxisExtent: context.isPhone ? 300 : 330,
+                      mainAxisExtent: context.isPhone ? 312 : 352,
                       crossAxisSpacing: context.isPhone ? 12 : 16,
                       mainAxisSpacing: context.isPhone ? 12 : 16,
                     ),
@@ -170,44 +171,80 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
   }
 }
 
+/// What the shop sells and three of its products, standing on a shelf edge
+/// with their price labels. Products without a photo are left out; with none,
+/// the banner is text only.
 class _Hero extends StatelessWidget {
+  final List<Product> products;
   final VoidCallback onShop;
-  const _Hero({required this.onShop});
+  const _Hero({required this.products, required this.onShop});
 
   @override
   Widget build(BuildContext context) {
-    final phone = context.isPhone;
+    final wide = context.isDesktop;
+    final text = Theme.of(context).textTheme;
+    final shown = products.where((p) => p.isSellable && (p.imageUrl ?? '').isNotEmpty).take(3).toList();
+    final copy = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          'Stationery, groceries, sports goods and printing, delivered to your door',
+          style: text.headlineMedium?.copyWith(fontSize: context.isPhone ? 24 : 36, height: 1.2, fontWeight: FontWeight.w500),
+        ),
+        const SizedBox(height: 12),
+        Text('Stationers, general order suppliers and booksellers', style: text.bodyLarge?.copyWith(color: AppColors.textSecondary)),
+        const SizedBox(height: 24),
+        FilledButton(onPressed: onShop, child: const Text('Shop all products')),
+      ],
+    );
     return Container(
-      padding: EdgeInsets.all(phone ? 20 : 32),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(16),
-        gradient: const LinearGradient(colors: [AppColors.primaryOrange, AppColors.primaryDark]),
-      ),
-      child: Row(
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('Usama Book Depot',
-                    style: TextStyle(color: Colors.white, fontSize: phone ? 22 : 30, fontWeight: FontWeight.w800)),
-                const SizedBox(height: 6),
-                const Text(
-                  'Stationery, grocery, sporting goods and printing services — delivered to your door.',
-                  style: TextStyle(color: Colors.white, fontSize: 14),
-                ),
-                const SizedBox(height: 16),
-                FilledButton(
-                  style: FilledButton.styleFrom(backgroundColor: Colors.white, foregroundColor: AppColors.primaryDark),
-                  onPressed: onShop,
-                  child: const Text('Shop all products'),
-                ),
-              ],
-            ),
-          ),
-          if (!phone) const Icon(Icons.storefront_outlined, size: 96, color: Colors.white70),
-        ],
-      ),
+      width: double.infinity,
+      padding: EdgeInsets.all(context.isPhone ? 20 : 32),
+      decoration: BoxDecoration(color: AppColors.paper, borderRadius: BorderRadius.circular(16)),
+      child: shown.isEmpty
+          ? copy
+          : wide
+              ? Row(children: [Expanded(flex: 5, child: copy), const SizedBox(width: 48), Expanded(flex: 6, child: _Shelf(products: shown))])
+              : Column(crossAxisAlignment: CrossAxisAlignment.start, children: [copy, const SizedBox(height: 24), _Shelf(products: shown)]),
+    );
+  }
+}
+
+class _Shelf extends StatelessWidget {
+  final List<Product> products;
+  const _Shelf({required this.products});
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    Widget row(Widget Function(Product) build) => Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            for (final (i, p) in products.indexed) ...[if (i > 0) const SizedBox(width: 12), Expanded(child: build(p))],
+          ],
+        );
+    void open(Product p) => context.go('/shop/product/${p.id}');
+    return Column(
+      children: [
+        row((p) => InkWell(
+              onTap: () => open(p),
+              child: AspectRatio(aspectRatio: 1, child: ProductImage(imageUrl: p.imageUrl, width: double.infinity, height: double.infinity)),
+            )),
+        const SizedBox(height: 8),
+        Container(height: 1, color: AppColors.textPrimary),
+        const SizedBox(height: 8),
+        row((p) => InkWell(
+              onTap: () => open(p),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(p.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: text.bodySmall),
+                  Text(formatCurrency(p.price), style: text.titleSmall),
+                ],
+              ),
+            )),
+      ],
     );
   }
 }
@@ -219,7 +256,7 @@ class _PromotionsBanner extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SizedBox(
-      height: 80,
+      height: 92,
       child: ListView.separated(
         padding: const EdgeInsets.symmetric(vertical: 12),
         scrollDirection: Axis.horizontal,
@@ -231,16 +268,16 @@ class _PromotionsBanner extends StatelessWidget {
             borderRadius: BorderRadius.circular(12),
             onTap: () => context.go('/shop/deals'),
             child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-              decoration: BoxDecoration(color: AppColors.tint(AppColors.accentRed), borderRadius: BorderRadius.circular(12), border: Border.all(color: AppColors.accentRed)),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+              decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(12), border: Border.all(color: AppColors.border)),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Text(promo.name, style: const TextStyle(color: AppColors.accentRed, fontWeight: FontWeight.bold)),
+                  Text(promo.name, style: Theme.of(context).textTheme.titleSmall?.copyWith(color: AppColors.accentRed)),
                   Text(
-                    '${promo.discountLabel}${promo.categories.isEmpty ? ' · all products' : ' · ${promo.categories.map(ProductCategory.label).join(', ')}'}',
-                    style: const TextStyle(color: AppColors.textPrimary, fontSize: 12),
+                    '${promo.discountLabel}${promo.categories.isEmpty ? ' · selected products' : ' · ${promo.categories.map(ProductCategory.label).join(', ')}'}',
+                    style: Theme.of(context).textTheme.bodySmall,
                   ),
                 ],
               ),
@@ -270,19 +307,21 @@ class StorefrontProductCard extends ConsumerWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Stack(
+              Expanded(
+                child: Stack(
                 children: [
-                  AspectRatio(aspectRatio: 1.3, child: ProductImage(imageUrl: product.imageUrl, width: double.infinity)),
-                  if (onDeal) const Positioned(top: 6, left: 6, child: StatusBadge(label: 'Deal', tone: StatusTone.danger, solid: true)),
+                  Positioned.fill(child: ProductImage(imageUrl: product.imageUrl, width: double.infinity, height: double.infinity)),
+                  if (onDeal) const Positioned(top: 8, left: 8, child: StatusBadge(label: 'Deal', tone: StatusTone.danger, solid: true)),
                   if (product.isLowStock)
-                    Positioned(top: 6, right: 6, child: StatusBadge(label: 'Only ${product.currentStock} left', tone: StatusTone.danger)),
+                    Positioned(top: 8, right: 8, child: StatusBadge(label: 'Only ${product.currentStock} left', tone: StatusTone.danger)),
                 ],
-              ),
+              )),
               const SizedBox(height: 8),
               Text(ProductCategory.label(product.category), style: Theme.of(context).textTheme.labelSmall),
               const SizedBox(height: 2),
-              Expanded(
-                child: Text(product.name, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
+              SizedBox(
+                height: 40,
+                child: Text(product.name, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w500, fontSize: 14)),
               ),
               Text('SKU ${product.sku}', style: Theme.of(context).textTheme.labelSmall),
               const SizedBox(height: 4),
@@ -294,15 +333,11 @@ class StorefrontProductCard extends ConsumerWidget {
                 SizedBox(
                   width: double.infinity,
                   height: 40,
-                  child: FilledButton.icon(
-                    style: FilledButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 12)),
+                  child: OutlinedButton.icon(
+                    style: OutlinedButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 12)),
                     onPressed: () {
                       ref.read(shopCartProvider.notifier).add(product);
-                      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-                        content: Text('${product.name} added to cart'),
-                        duration: const Duration(seconds: 2),
-                        action: SnackBarAction(label: 'View cart', textColor: AppColors.primaryOrange, onPressed: () => context.go('/cart')),
-                      ));
+                      showAddedToCart(context, product.name);
                     },
                     icon: const Icon(Icons.add_shopping_cart_outlined, size: 18),
                     label: const Text('Add to cart'),

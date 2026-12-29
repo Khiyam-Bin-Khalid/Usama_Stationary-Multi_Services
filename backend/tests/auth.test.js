@@ -32,7 +32,7 @@ describe('Auth & RBAC', () => {
     expect(res.status).toBe(401);
   });
 
-  test('only superadmin can create admin/staff accounts (spec §2)', async () => {
+  test('superadmin creates admin and staff accounts; admin creates staff only', async () => {
     const { token: superadminToken } = await loginAs(ROLES.SUPERADMIN);
     const { token: adminToken } = await loginAs(ROLES.ADMIN);
 
@@ -48,11 +48,11 @@ describe('Auth & RBAC', () => {
       .send({ name: 'New Staff', email: 'newstaff@example.com', password: 'Password123', role: ROLES.STAFF });
     expect(createStaff.status).toBe(201);
 
-    const adminTriesToCreateStaff = await request(app)
+    const adminCreatesStaff = await request(app)
       .post('/api/auth/staff')
       .set('Authorization', `Bearer ${adminToken}`)
       .send({ name: 'Another Staff', email: 'anotherstaff@example.com', password: 'Password123', role: ROLES.STAFF });
-    expect(adminTriesToCreateStaff.status).toBe(403);
+    expect(adminCreatesStaff.status).toBe(201);
   });
 
   test('login role selector is validated server-side (spec §1)', async () => {
@@ -79,13 +79,13 @@ describe('Auth & RBAC', () => {
     expect(res.status).toBe(401);
   });
 
-  test('staff and admin cannot access user management', async () => {
+  test('staff cannot access user management; admin cannot see a single account', async () => {
     const { token } = await loginAs(ROLES.STAFF);
     const res = await request(app).get('/api/users').set('Authorization', `Bearer ${token}`);
     expect(res.status).toBe(403);
 
-    const { token: adminToken } = await loginAs(ROLES.ADMIN);
-    const adminRes = await request(app).get('/api/users').set('Authorization', `Bearer ${adminToken}`);
+    const { token: adminToken, user: admin } = await loginAs(ROLES.ADMIN);
+    const adminRes = await request(app).get(`/api/users/${admin._id}`).set('Authorization', `Bearer ${adminToken}`);
     expect(adminRes.status).toBe(403);
   });
 });

@@ -152,7 +152,7 @@ class _AdminOrderDetailScreenState extends ConsumerState<AdminOrderDetailScreen>
               children: [
                 Text('Customer & delivery', style: Theme.of(context).textTheme.titleMedium),
                 const SizedBox(height: 8),
-                Text(order.customer?.name ?? 'Customer', style: const TextStyle(fontWeight: FontWeight.w600)),
+                Text(order.customer?.name ?? 'Customer', style: const TextStyle(fontWeight: FontWeight.w500)),
                 if (order.customer?.email != null) Text(order.customer!.email!, style: Theme.of(context).textTheme.bodySmall),
                 if (order.customer?.phone != null) Text(order.customer!.phone!, style: Theme.of(context).textTheme.bodySmall),
                 const SizedBox(height: 8),
@@ -179,7 +179,7 @@ class _AdminOrderDetailScreenState extends ConsumerState<AdminOrderDetailScreen>
                     StatusBadge(label: paymentStatusLabel(order.paymentStatus), tone: paymentStatusTone(order.paymentStatus)),
                   ],
                 ),
-                const SizedBox(height: 6),
+                const SizedBox(height: 8),
                 Text('${paymentMethodLabel(order.paymentMethod)} · ${formatCurrency(payment?.amount ?? order.total)}', style: Theme.of(context).textTheme.bodySmall),
                 if (payment != null && payment.hasReceipt) ...[
                   const SizedBox(height: 12),
@@ -195,7 +195,7 @@ class _AdminOrderDetailScreenState extends ConsumerState<AdminOrderDetailScreen>
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const Text('Uploaded receipt', style: TextStyle(fontWeight: FontWeight.w600)),
+                            const Text('Uploaded receipt', style: TextStyle(fontWeight: FontWeight.w500)),
                             if (payment.receiptUploadedAt != null) Text(formatDateTime(payment.receiptUploadedAt!), style: Theme.of(context).textTheme.bodySmall),
                             if (payment.receiptNote != null && payment.receiptNote!.isNotEmpty) Text('Customer note: ${payment.receiptNote}'),
                             if (payment.reviewedAt != null)
@@ -217,7 +217,7 @@ class _AdminOrderDetailScreenState extends ConsumerState<AdminOrderDetailScreen>
                 ],
                 if (canReview && payment != null && payment.status == PaymentStatus.pendingReview && payment.hasReceipt) ...[
                   const SizedBox(height: 12),
-                  const Text('Verify the receipt against the order total, then decide:', style: TextStyle(fontWeight: FontWeight.w600)),
+                  const Text('Verify the receipt against the order total, then decide:', style: TextStyle(fontWeight: FontWeight.w500)),
                   const SizedBox(height: 8),
                   Wrap(
                     spacing: 8,

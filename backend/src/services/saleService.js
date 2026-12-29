@@ -4,12 +4,19 @@ const AppError = require('../utils/AppError');
 const { applyStockChange } = require('./inventoryService');
 const { generateInvoiceNumber } = require('../utils/invoiceNumber');
 const { currentOpenShift } = require('./shiftService');
+const { pickBestPromotion, promotionUsedOffline } = require('./promotionService');
+const { round2 } = require('../utils/money');
 const { INVENTORY_LOG_TYPES, JOB_STATUSES } = require('../utils/constants');
 
 /**
  * Creates a POS sale. Idempotent by clientTxnId so a sale queued offline and
  * pushed more than once (retry after a dropped connection) is never double-
  * counted — a repeat call just returns the already-recorded sale.
+ *
+ * The best active promotion is applied, as for online orders. `offlinePromotion`
+ * ({ promotionId }) replaces that for sales a till already completed offline.
+ * `expectedTotal` is what the till showed the customer: if prices or deals have
+ * changed since, the sale is refused rather than recorded at another amount.
  *
  * Note: without a MongoDB replica set there is no multi-document transaction
  * available, so stock sufficiency is checked up-front for all items before
@@ -18,7 +25,19 @@ const { INVENTORY_LOG_TYPES, JOB_STATUSES } = require('../utils/constants');
  * counter/branch deployment; revisit with transactions if scaling to a
  * multi-terminal, high-concurrency setup.
  */
-async function createSale({ clientTxnId, items, paymentMethod, taxRate, branch, recordedOffline, cashierId, cashierRole, soldAt }) {
+async function createSale({
+  clientTxnId,
+  items,
+  paymentMethod,
+  taxRate,
+  branch,
+  recordedOffline,
+  cashierId,
+  cashierRole,
+  soldAt,
+  expectedTotal,
+  offlinePromotion,
+}) {
   const existing = await Sale.findOne({ clientTxnId });
   if (existing) return { sale: existing, alreadyExisted: true };
 
@@ -45,9 +64,26 @@ async function createSale({ clientTxnId, items, paymentMethod, taxRate, branch, 
     };
   });
 
-  const subtotal = Number(saleItems.reduce((sum, i) => sum + i.lineTotal, 0).toFixed(2));
-  const taxAmount = Number(((subtotal * taxRate) / 100).toFixed(2));
-  const total = Number((subtotal + taxAmount).toFixed(2));
+  // Offline sales keep the time they really happened so they count on the
+  // right day in reports. A device clock ahead of the server can't date a
+  // sale in the future.
+  const now = new Date();
+  const saleTime = soldAt && new Date(soldAt) < now ? new Date(soldAt) : now;
+
+  const lines = saleItems.map((i) => ({ productId: i.product.toString(), quantity: i.quantity, unitPrice: i.unitPrice }));
+  const { promotion, lineDiscounts, discountTotal } = offlinePromotion
+    ? await promotionUsedOffline({ ...offlinePromotion, soldAt: saleTime, items: lines, products: productMap })
+    : await pickBestPromotion(lines, productMap);
+  saleItems.forEach((item, i) => {
+    item.discount = lineDiscounts[i];
+  });
+
+  const subtotal = round2(saleItems.reduce((sum, i) => sum + i.lineTotal, 0));
+  const taxAmount = round2(((subtotal - discountTotal) * taxRate) / 100);
+  const total = round2(subtotal - discountTotal + taxAmount);
+  if (expectedTotal !== undefined && Math.abs(total - expectedTotal) > 0.01 * (saleItems.length + 1)) {
+    throw new AppError(409, `Prices or deals have changed: the total is now Rs. ${total}. Check the cart and try again.`);
+  }
 
   for (const item of saleItems) {
     const product = productMap.get(item.product.toString());
@@ -66,12 +102,6 @@ async function createSale({ clientTxnId, items, paymentMethod, taxRate, branch, 
     }
   }
 
-  // Offline sales keep the time they really happened so they count on the
-  // right day in reports. A device clock ahead of the server can't date a
-  // sale in the future.
-  const now = new Date();
-  const saleTime = soldAt && new Date(soldAt) < now ? new Date(soldAt) : now;
-
   // Only attach to the open shift if the sale happened during it; a sale from
   // before this shift opened must not land in this drawer's cash count.
   const openShift = await currentOpenShift(cashierId);
@@ -83,6 +113,9 @@ async function createSale({ clientTxnId, items, paymentMethod, taxRate, branch, 
     invoiceNumber: generateInvoiceNumber('INV'),
     items: saleItems,
     subtotal,
+    discountTotal,
+    promotion: promotion ? promotion._id : undefined,
+    promotionName: promotion ? promotion.name : undefined,
     taxRate,
     taxAmount,
     total,

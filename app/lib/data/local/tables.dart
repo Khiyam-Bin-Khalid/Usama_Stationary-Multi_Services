@@ -32,6 +32,8 @@ class PromotionsCache extends Table {
   TextColumn get categoriesJson => text()();
   DateTimeColumn get startDate => dateTime()();
   DateTimeColumn get endDate => dateTime()();
+  TextColumn get productsJson => text().withDefault(const Constant(''))(); // comma-separated ids
+  BoolColumn get isActive => boolean().withDefault(const Constant(true))();
 
   @override
   Set<Column> get primaryKey => {id};
@@ -42,7 +44,7 @@ class PromotionsCache extends Table {
 /// clientTxnId so a retried push is safe (server dedupes on the same key).
 class PendingSales extends Table {
   TextColumn get clientTxnId => text()();
-  TextColumn get itemsJson => text()(); // [{productId, quantity, name, unitPrice}]
+  TextColumn get itemsJson => text()(); // [{productId, quantity, name, unitPrice, discount}]
   TextColumn get paymentMethod => text()();
   DateTimeColumn get createdAt => dateTime()();
   BoolColumn get synced => boolean().withDefault(const Constant(false))();
@@ -51,6 +53,10 @@ class PendingSales extends Table {
   /// Who rang the sale up. Null only for rows queued before schema v4.
   TextColumn get cashierId => text().nullable()();
   TextColumn get cashierName => text().nullable()();
+
+  /// The deal applied when the sale was made, so the server records the same
+  /// discount the customer got.
+  TextColumn get promotionId => text().nullable()();
 
   @override
   Set<Column> get primaryKey => {clientTxnId};

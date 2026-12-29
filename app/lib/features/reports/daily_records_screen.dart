@@ -110,12 +110,12 @@ class _DailySalesTab extends StatelessWidget {
                   DataRow(
                     onSelectChanged: (_) => _showDay(context, row.day),
                     cells: [
-                      DataCell(Text(formatFullDay(row.day), style: const TextStyle(fontWeight: FontWeight.w600))),
+                      DataCell(Text(formatFullDay(row.day), style: const TextStyle(fontWeight: FontWeight.w500))),
                       DataCell(Text('${row.invoices}')),
                       DataCell(Text(formatQuantity(row.itemsSold))),
                       DataCell(Text(formatCurrency(row.cash))),
                       DataCell(Text(formatCurrency(row.card))),
-                      DataCell(Text(formatCurrency(row.revenue), style: const TextStyle(fontWeight: FontWeight.w700))),
+                      DataCell(Text(formatCurrency(row.revenue), style: const TextStyle(fontWeight: FontWeight.w600))),
                       DataCell(Text(row.notSynced == 0 ? '—' : '${row.notSynced}')),
                     ],
                   ),
@@ -157,6 +157,7 @@ class _DailySalesTab extends StatelessWidget {
                         _column('SKU'),
                         _column('Qty', numeric: true),
                         _column('Price', numeric: true),
+                        _column('Discount', numeric: true),
                         _column('Total', numeric: true),
                         _column('Payment'),
                         _column('Sold by'),
@@ -171,7 +172,8 @@ class _DailySalesTab extends StatelessWidget {
                               DataCell(Text(item.sku ?? '—')),
                               DataCell(Text(formatQuantity(item.quantity))),
                               DataCell(Text(formatCurrency(item.unitPrice))),
-                              DataCell(Text(formatCurrency(item.lineTotal))),
+                              DataCell(Text(item.discount > 0 ? formatCurrency(item.discount) : '—')),
+                              DataCell(Text(formatCurrency(item.netTotal))),
                               DataCell(Text(sale.paymentMethod == 'cash' ? 'Cash' : 'Card')),
                               DataCell(Text(sale.cashierName ?? '—')),
                             ]),
@@ -199,7 +201,7 @@ class _Figure extends StatelessWidget {
       width: 200,
       child: Card(
         child: Padding(
-          padding: const EdgeInsets.all(14),
+          padding: const EdgeInsets.all(16),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -297,7 +299,7 @@ class _StockRecordTabState extends State<_StockRecordTab> {
               rows: [
                 for (final row in rows)
                   DataRow(cells: [
-                    DataCell(Text(row.name, style: const TextStyle(fontWeight: FontWeight.w600))),
+                    DataCell(Text(row.name, style: const TextStyle(fontWeight: FontWeight.w500))),
                     DataCell(Text(row.sku ?? '—')),
                     DataCell(Text(ProductCategory.label(row.category))),
                     DataCell(Text(formatQuantity(row.soldQty))),

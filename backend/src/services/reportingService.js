@@ -2,6 +2,7 @@ const mongoose = require('mongoose');
 const Sale = require('../models/Sale');
 const Order = require('../models/Order');
 const AppError = require('../utils/AppError');
+const env = require('../config/env');
 
 const PERIOD_UNITS = { daily: 'day', weekly: 'week', monthly: 'month', yearly: 'year' };
 
@@ -16,10 +17,26 @@ function buildMatch({ from, to, cashierId }) {
   return match;
 }
 
+// Orders placed before discounts were stored per line only have a total, which
+// is spread over their lines by value.
+const LINE_DISCOUNT = {
+  $ifNull: [
+    '$items.discount',
+    {
+      $cond: [
+        { $gt: ['$subtotal', 0] },
+        { $divide: [{ $multiply: ['$items.lineTotal', { $ifNull: ['$discountTotal', 0] }] }, '$subtotal'] },
+        0,
+      ],
+    },
+  ],
+};
+
 // Flattens a Sale/Order collection to one row per line item, tagging the
-// source ('pos' | 'online') and computing per-item tax. Tax is a flat
-// percentage of the document subtotal, so items.lineTotal * taxRate/100 is
-// exact — no prorating error — because subtotal = sum(items.lineTotal).
+// source ('pos' | 'online'). `net` is what the customer paid for the line,
+// before tax: revenue never includes a discount that was given away. Tax is a
+// flat percentage of the document's discounted subtotal, so net * taxRate/100
+// adds up to the document's tax.
 function itemPipeline({ match, category, product, sourceLabel }) {
   const itemMatch = {};
   if (category) itemMatch['items.category'] = category;
@@ -28,19 +45,20 @@ function itemPipeline({ match, category, product, sourceLabel }) {
     { $match: match },
     { $addFields: { __source: sourceLabel } },
     { $unwind: '$items' },
+    { $addFields: { net: { $subtract: ['$items.lineTotal', LINE_DISCOUNT] } } },
     ...(Object.keys(itemMatch).length ? [{ $match: itemMatch }] : []),
     {
       $project: {
         createdAt: 1,
         __source: 1,
-        lineTotal: '$items.lineTotal',
+        net: 1,
         quantity: '$items.quantity',
         category: '$items.category',
         product: '$items.product',
         productName: '$items.name',
         sku: '$items.sku',
         itemTax: {
-          $multiply: ['$items.lineTotal', { $divide: [{ $ifNull: ['$taxRate', 0] }, 100] }],
+          $multiply: ['$net', { $divide: [{ $ifNull: ['$taxRate', 0] }, 100] }],
         },
       },
     },
@@ -68,8 +86,8 @@ async function getSalesReport({ from, to, category, product, period = 'daily', s
   const groupStages = [
     {
       $group: {
-        _id: { $dateTrunc: { date: '$createdAt', unit, timezone: 'UTC' } },
-        revenue: { $sum: '$lineTotal' },
+        _id: { $dateTrunc: { date: '$createdAt', unit, timezone: env.shopTimezone } },
+        revenue: { $sum: '$net' },
         tax: { $sum: '$itemTax' },
         itemsSold: { $sum: '$quantity' },
       },
@@ -78,7 +96,8 @@ async function getSalesReport({ from, to, category, product, period = 'daily', s
     {
       $project: {
         _id: 0,
-        period: '$_id',
+        period: '$_id', // the instant the day/week/month/year began in the shop
+        date: { $dateToString: { date: '$_id', format: '%Y-%m-%d', timezone: env.shopTimezone } },
         revenue: { $round: ['$revenue', 2] },
         tax: { $round: ['$tax', 2] },
         itemsSold: 1,
@@ -121,7 +140,7 @@ async function getCategoryBreakdown({ from, to, source = 'all' }) {
     {
       $group: {
         _id: '$category',
-        revenue: { $sum: '$lineTotal' },
+        revenue: { $sum: '$net' },
         itemsSold: { $sum: '$quantity' },
       },
     },
@@ -151,7 +170,7 @@ async function getProductBreakdown({ from, to, source = 'all', category, limit =
         name: { $last: '$productName' },
         sku: { $last: '$sku' },
         category: { $last: '$category' },
-        revenue: { $sum: '$lineTotal' },
+        revenue: { $sum: '$net' },
         itemsSold: { $sum: '$quantity' },
       },
     },

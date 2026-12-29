@@ -23,8 +23,8 @@ class InventoryApi {
           if (sku != null && sku.isNotEmpty) 'sku': sku,
           if (category != null) 'category': category,
           if (type != null) 'type': type,
-          if (from != null) 'from': from.toIso8601String(),
-          if (to != null) 'to': to.toIso8601String(),
+          if (from != null) 'from': from.toUtc().toIso8601String(),
+          if (to != null) 'to': to.toUtc().toIso8601String(),
           'limit': limit,
         });
         return (res.data['logs'] as List).map((e) => InventoryMovement.fromJson(Map<String, dynamic>.from(e as Map))).toList();

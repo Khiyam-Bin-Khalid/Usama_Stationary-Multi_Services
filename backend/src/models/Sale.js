@@ -10,7 +10,8 @@ const saleItemSchema = new mongoose.Schema(
     category: { type: String, required: true },
     unitPrice: { type: Number, required: true },
     quantity: { type: Number, required: true, min: 0.01 },
-    lineTotal: { type: Number, required: true },
+    lineTotal: { type: Number, required: true }, // before discount
+    discount: { type: Number, required: true, default: 0 },
     jobStatus: { type: String, enum: Object.values(JOB_STATUSES), default: JOB_STATUSES.NONE },
   },
   { _id: false }
@@ -24,6 +25,9 @@ const saleSchema = new mongoose.Schema(
     invoiceNumber: { type: String, required: true, unique: true },
     items: { type: [saleItemSchema], required: true, validate: (v) => v.length > 0 },
     subtotal: { type: Number, required: true },
+    discountTotal: { type: Number, required: true, default: 0 },
+    promotion: { type: mongoose.Schema.Types.ObjectId, ref: 'Promotion' },
+    promotionName: { type: String }, // snapshot at time of sale
     taxRate: { type: Number, required: true, default: 0 },
     taxAmount: { type: Number, required: true, default: 0 },
     total: { type: Number, required: true },

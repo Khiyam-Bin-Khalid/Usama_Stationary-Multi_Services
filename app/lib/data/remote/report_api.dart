@@ -19,8 +19,8 @@ class ReportApi {
           'source': source,
           if (category != null) 'category': category,
           if (productId != null) 'product': productId,
-          if (from != null) 'from': from.toIso8601String(),
-          if (to != null) 'to': to.toIso8601String(),
+          if (from != null) 'from': from.toUtc().toIso8601String(),
+          if (to != null) 'to': to.toUtc().toIso8601String(),
         });
         return res.data;
       });
@@ -34,8 +34,8 @@ class ReportApi {
   Future<List<Map<String, dynamic>>> categoryReport({DateTime? from, DateTime? to, String source = 'all'}) => guarded(() async {
         final res = await client.dio.get('/reports/categories', queryParameters: {
           'source': source,
-          if (from != null) 'from': from.toIso8601String(),
-          if (to != null) 'to': to.toIso8601String(),
+          if (from != null) 'from': from.toUtc().toIso8601String(),
+          if (to != null) 'to': to.toUtc().toIso8601String(),
         });
         return List<Map<String, dynamic>>.from(res.data['categories']);
       });
@@ -46,8 +46,8 @@ class ReportApi {
         final res = await client.dio.get('/reports/products', queryParameters: {
           'source': source,
           if (category != null) 'category': category,
-          if (from != null) 'from': from.toIso8601String(),
-          if (to != null) 'to': to.toIso8601String(),
+          if (from != null) 'from': from.toUtc().toIso8601String(),
+          if (to != null) 'to': to.toUtc().toIso8601String(),
           'limit': limit,
         });
         return List<Map<String, dynamic>>.from(res.data['products']);

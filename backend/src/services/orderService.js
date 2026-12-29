@@ -5,6 +5,7 @@ const AppError = require('../utils/AppError');
 const env = require('../config/env');
 const { applyStockChange } = require('./inventoryService');
 const { pickBestPromotion } = require('./promotionService');
+const { round2 } = require('../utils/money');
 const { generateInvoiceNumber } = require('../utils/invoiceNumber');
 const { domainEvents, EVENTS } = require('./events');
 const User = require('../models/User');
@@ -55,15 +56,18 @@ async function priceCart({ items, isHomeDelivery = true, taxRate }) {
 
   const subtotal = Number(orderItems.reduce((sum, i) => sum + i.lineTotal, 0).toFixed(2));
 
-  const { promotion, discountTotal } = await pickBestPromotion(
-    orderItems.map((i) => ({ productId: i.product.toString(), quantity: i.quantity, lineTotal: i.lineTotal })),
+  const { promotion, lineDiscounts, discountTotal } = await pickBestPromotion(
+    orderItems.map((i) => ({ productId: i.product.toString(), quantity: i.quantity, unitPrice: i.unitPrice })),
     productMap
   );
+  orderItems.forEach((item, i) => {
+    item.discount = lineDiscounts[i];
+  });
 
   const effectiveTaxRate = taxRate === undefined ? env.orderTaxRate : taxRate;
   const taxableAmount = Number((subtotal - discountTotal).toFixed(2));
   const taxAmount = Number(((taxableAmount * effectiveTaxRate) / 100).toFixed(2));
-  const deliveryFee = isHomeDelivery ? Number(env.deliveryFee || 0) : 0;
+  const deliveryFee = isHomeDelivery ? round2(env.deliveryFee || 0) : 0;
   const total = Number((taxableAmount + taxAmount + deliveryFee).toFixed(2));
 
   return {

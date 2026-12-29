@@ -16,7 +16,7 @@ void main() {
           appBar: AppBar(title: const Text('Usama Book Depot')),
           body: Column(
             children: [
-              ElevatedButton(onPressed: () {}, child: const Text('Complete Sale')),
+              ElevatedButton(onPressed: () {}, child: const Text('Complete sale')),
               const TextField(decoration: InputDecoration(labelText: 'Email')),
               const Wrap(children: [
                 StatusBadge(label: 'Paid', tone: StatusTone.success),
@@ -30,7 +30,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    final theme = Theme.of(tester.element(find.text('Complete Sale')));
+    final theme = Theme.of(tester.element(find.text('Complete sale')));
     expect(theme.colorScheme.primary, AppColors.primaryOrange);
     expect(theme.colorScheme.error, AppColors.accentRed);
     expect(theme.scaffoldBackgroundColor, AppColors.background);

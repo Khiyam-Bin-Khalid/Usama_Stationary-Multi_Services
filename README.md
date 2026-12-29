@@ -169,7 +169,8 @@ Roles live in the backend (`backend/src/utils/constants.js`) and are mirrored in
 
 | Capability | Super Admin | Admin | Staff | Customer |
 |---|:---:|:---:|:---:|:---:|
-| Register / delete Admin & Staff accounts, change roles | ✅ | ❌ | ❌ | — |
+| Create Staff accounts | ✅ | ✅ | ❌ | — |
+| Create Admin accounts, change roles, deactivate / delete accounts | ✅ | ❌ | ❌ | — |
 | Add / edit / delete products, adjust stock | ✅ | ✅ | ❌ | — |
 | Record counter sales (POS), open/close shift | ✅ | ✅ | ✅ | — |
 | View inventory (read-only) + report discrepancies | ✅ | ✅ | ✅ | — |
@@ -183,8 +184,8 @@ Roles live in the backend (`backend/src/utils/constants.js`) and are mirrored in
 - **superadmin** is created once by `npm run seed` from `SUPERADMIN_EMAIL` / `SUPERADMIN_PASSWORD` in
   `backend/.env`. Only that email may act as superadmin, and the account cannot be edited or deleted
   through the API.
-- **admin** / **staff** are created only by the superadmin in **Accounts & roles → New account**
-  (`POST /api/auth/register-admin` / `register-staff`). Role changes and deletes are audit-logged;
+- **staff** are created by an admin or the superadmin, **admin** accounts only by the superadmin, in
+  the staff screen → **New account** (`POST /api/auth/register-staff` / `register-admin`). Role changes and deletes are audit-logged;
   deletes are soft (the account can no longer sign in, history is kept).
 - **customer** self-registers from the login screen ("New customer? Create an account"), which
   notifies Admin/Super Admin. The public form hard-codes the customer role.
@@ -242,6 +243,11 @@ opens in the customer sign-in flow, with a "Staff / admin sign-in" link for admi
   is logged with product, SKU, previous stock, delta, resulting stock, type, related order/sale,
   user and time (`GET /api/inventory/movements`, admin *Stock movement* screen). POS sales and
   online orders share the same stock, so both sides always see the same counts.
+- **Deals at the counter.** The till applies the running deal that saves the customer most (deals
+  don't stack), as online checkout does, also while offline. The server refuses an online sale whose
+  total differs from what the till showed; a sale made offline keeps the deal it was sold with.
+- **Revenue** in reports is after discounts and before tax and delivery. "Today" and report periods
+  follow the shop's calendar (`SHOP_TIMEZONE`, default `Asia/Karachi`), wherever the server runs.
 - **Reports** support daily / weekly / monthly / yearly presets or any custom date range, filtered
   by source, category and product, drawn as line graphs, plus category and top-product breakdowns.
 - **Storefront** navigation: Home, Products, Categories, Deals, Cart, Orders, Profile — top links on

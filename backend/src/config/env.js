@@ -41,6 +41,9 @@ module.exports = {
   deliveryFee: Number(process.env.DELIVERY_FEE || 0),
   orderTaxRate: Number(process.env.ORDER_TAX_RATE || 0),
 
+  // Calendar used for "today" and for report days/weeks/months.
+  shopTimezone: process.env.SHOP_TIMEZONE || 'Asia/Karachi',
+
   uploadDir: process.env.UPLOAD_DIR || 'uploads',
   maxUploadMb: Number(process.env.MAX_UPLOAD_MB || 5),
 

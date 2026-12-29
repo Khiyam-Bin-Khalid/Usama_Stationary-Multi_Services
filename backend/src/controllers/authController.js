@@ -100,13 +100,12 @@ const me = asyncHandler(async (req, res) => {
   res.json({ user: req.user.toSafeJSON() });
 });
 
-// Spec §2: only Super Admin registers Admin and Staff accounts (the route
-// is guarded with requireRole(SUPERADMIN); this is defence in depth).
+// Admins may register Staff accounts; only the Super Admin may register Admins.
 const createStaffAccount = asyncHandler(async (req, res) => {
   const { name, email, password, role, phone, branch } = req.body;
 
-  if (req.user.role !== ROLES.SUPERADMIN) {
-    throw new AppError(403, 'Only the Super Admin may create staff or admin accounts');
+  if (req.user.role !== ROLES.SUPERADMIN && role !== ROLES.STAFF) {
+    throw new AppError(403, 'Only the Super Admin may create admin accounts');
   }
 
   const existing = await User.findOne({ email });

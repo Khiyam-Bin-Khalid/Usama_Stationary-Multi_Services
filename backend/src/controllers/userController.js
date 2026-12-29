@@ -4,13 +4,14 @@ const asyncHandler = require('../utils/asyncHandler');
 const { ROLES } = require('../utils/constants');
 const { logAction } = require('../services/auditService');
 
-// Spec §2: account management (list/edit/delete/role) is Super Admin only —
-// routes are guarded with requireRole(SUPERADMIN). Customers are listed
+// Spec §2: account management (edit/delete/role) is Super Admin only. Admins
+// may list Staff, the accounts they are allowed to create. Customers are listed
 // separately (?role=customer) so the owner can see registrations.
 const listUsers = asyncHandler(async (req, res) => {
   const { role, isActive, q } = req.query;
   const filter = { deletedAt: null };
   filter.role = role || { $in: [ROLES.SUPERADMIN, ROLES.ADMIN, ROLES.STAFF] };
+  if (req.user.role === ROLES.ADMIN) filter.role = ROLES.STAFF;
   if (isActive !== undefined) filter.isActive = isActive;
   if (q) filter.$or = [{ name: new RegExp(q, 'i') }, { email: new RegExp(q, 'i') }];
 

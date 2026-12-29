@@ -37,7 +37,8 @@ class PosAdminShell extends ConsumerWidget {
       if (Permissions.manageOrders(role)) const _NavItem('/admin/orders', Icons.shopping_bag_outlined, 'Orders'),
       if (Permissions.reviewPayments(role)) const _NavItem('/admin/payments', Icons.receipt_long_outlined, 'Payment review'),
       if (Permissions.manageDelivery(role)) const _NavItem('/admin/delivery', Icons.local_shipping_outlined, 'Processing & delivery'),
-      if (Permissions.manageAccounts(role)) const _NavItem('/admin/staff', Icons.manage_accounts_outlined, 'Staff & roles'),
+      if (Permissions.createStaff(role))
+        _NavItem('/admin/staff', Icons.manage_accounts_outlined, Permissions.manageAccounts(role) ? 'Staff & roles' : 'Staff accounts'),
       const _NavItem('/shift', Icons.schedule_outlined, 'Shifts'),
       if (Permissions.managePromotions(role)) const _NavItem('/admin/promotions', Icons.local_offer_outlined, 'Deals & promotions'),
       _NavItem('/reports', Icons.show_chart_outlined, isStaff ? 'My sales' : 'Reports'),
@@ -73,6 +74,7 @@ class PosAdminShell extends ConsumerWidget {
       items: items,
       selectedIndex: selectedIndex,
       userName: user?.name ?? '',
+      rowHeight: isWide ? 36 : 44, // finger-sized in the drawer
       role: role,
       unread: unread,
       syncService: syncService,
@@ -106,7 +108,7 @@ class PosAdminShell extends ConsumerWidget {
           Expanded(
             child: Row(
               children: [
-                if (isWide) SizedBox(width: 232, child: sidebar),
+                if (isWide) SizedBox(width: 240, child: sidebar),
                 if (isWide) const VerticalDivider(),
                 Expanded(child: child),
               ],
@@ -122,6 +124,7 @@ class _Sidebar extends StatelessWidget {
   final List<_NavItem> items;
   final int selectedIndex;
   final String userName;
+  final double rowHeight;
   final String role;
   final int unread;
   final SyncService? syncService;
@@ -133,6 +136,7 @@ class _Sidebar extends StatelessWidget {
     required this.items,
     required this.selectedIndex,
     required this.userName,
+    required this.rowHeight,
     required this.role,
     required this.unread,
     required this.syncService,
@@ -152,13 +156,13 @@ class _Sidebar extends StatelessWidget {
             child: Row(
               children: [
                 const Icon(Icons.storefront_outlined, size: 28, color: AppColors.primaryOrange),
-                const SizedBox(width: 10),
+                const SizedBox(width: 12),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(userName, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700)),
-                      Text(UserRole.label(role), style: Theme.of(context).textTheme.labelSmall),
+                      Text('Usama Book Depot', maxLines: 1, overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.titleSmall),
+                      Text('$userName · ${UserRole.label(role)}', maxLines: 1, overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.bodySmall),
                     ],
                   ),
                 ),
@@ -175,21 +179,22 @@ class _Sidebar extends StatelessWidget {
                 final selected = i == selectedIndex;
                 final showBadge = item.path == '/notifications' && unread > 0;
                 return Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 2),
+                  padding: const EdgeInsets.symmetric(vertical: 1),
                   child: Material(
                     color: selected ? AppColors.tint(AppColors.primaryOrange) : Colors.transparent,
-                    borderRadius: BorderRadius.circular(10),
+                    borderRadius: BorderRadius.circular(8),
                     child: InkWell(
-                      borderRadius: BorderRadius.circular(10),
+                      borderRadius: BorderRadius.circular(8),
                       onTap: () => onSelect(i),
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                      child: Container(
+                        height: rowHeight,
+                        padding: const EdgeInsets.symmetric(horizontal: 12),
                         child: Row(
                           children: [
                             Badge(
                               label: Text('$unread'),
                               isLabelVisible: showBadge,
-                              child: Icon(item.icon, size: 22, color: selected ? AppColors.primaryOrange : AppColors.textSecondary),
+                              child: Icon(item.icon, size: 18, color: selected ? AppColors.primaryOrange : AppColors.textSecondary),
                             ),
                             const SizedBox(width: 12),
                             Expanded(
@@ -198,7 +203,7 @@ class _Sidebar extends StatelessWidget {
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: TextStyle(
-                                  fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                                  fontWeight: selected ? FontWeight.w500 : FontWeight.w400,
                                   color: selected ? AppColors.primaryOrange : AppColors.textPrimary,
                                 ),
                               ),
@@ -256,7 +261,7 @@ class _SyncIndicator extends ConsumerWidget {
         return InkWell(
           onTap: onTap,
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(20, 10, 16, 4),
+            padding: const EdgeInsets.fromLTRB(20, 12, 16, 4),
             child: Row(
               children: [
                 StatusDot(color: color),
@@ -292,7 +297,7 @@ class _SyncBanner extends StatelessWidget {
         return Container(
           width: double.infinity,
           color: AppColors.tint(AppColors.accentRed),
-          padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 12),
+          padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 12),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -301,7 +306,7 @@ class _SyncBanner extends StatelessWidget {
               Flexible(
                 child: Text(
                   message,
-                  style: const TextStyle(color: AppColors.accentRed, fontSize: 12, fontWeight: FontWeight.w600),
+                  style: const TextStyle(color: AppColors.accentRed, fontSize: 12, fontWeight: FontWeight.w500),
                 ),
               ),
             ],

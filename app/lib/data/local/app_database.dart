@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'package:drift/drift.dart';
+import '../models/promotion.dart';
 import '../models/sale.dart';
 import 'tables.dart';
 import 'connection/connection.dart' if (dart.library.js_interop) 'connection/connection_web.dart';
@@ -15,7 +16,7 @@ class AppDatabase extends _$AppDatabase {
   static const recordDays = 31;
 
   @override
-  int get schemaVersion => 4;
+  int get schemaVersion => 5;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -36,6 +37,14 @@ class AppDatabase extends _$AppDatabase {
             await m.addColumn(pendingSales, pendingSales.cashierId);
             await m.addColumn(pendingSales, pendingSales.cashierName);
             // Cached rows have no description yet: re-pull the whole catalog.
+            await (delete(syncMeta)..where((t) => t.key.equals('lastSync'))).go();
+          }
+          if (from < 5) {
+            // Deals at the counter, online and offline.
+            await m.addColumn(promotionsCache, promotionsCache.productsJson);
+            await m.addColumn(promotionsCache, promotionsCache.isActive);
+            await m.addColumn(pendingSales, pendingSales.promotionId);
+            // Cached deals lack the new fields: re-pull them.
             await (delete(syncMeta)..where((t) => t.key.equals('lastSync'))).go();
           }
         },
@@ -85,12 +94,24 @@ class AppDatabase extends _$AppDatabase {
     await batch((b) => b.insertAllOnConflictUpdate(promotionsCache, rows));
   }
 
-  Future<List<PromotionsCacheData>> activePromotions() async {
-    final now = DateTime.now();
-    return (select(promotionsCache)
-          ..where((t) => t.startDate.isSmallerOrEqualValue(now) & t.endDate.isBiggerOrEqualValue(now)))
-        .get();
-  }
+  /// Deals that are switched on. Dates are checked when a cart is priced, so a
+  /// deal starts and ends on time without a sync.
+  Stream<List<Promotion>> watchPromotions() =>
+      (select(promotionsCache)..where((t) => t.isActive.equals(true))).watch().map((rows) => [
+            for (final r in rows)
+              Promotion(
+                id: r.id,
+                name: r.name,
+                discountType: r.discountType,
+                discountValue: r.discountValue,
+                categories: _splitList(r.categoriesJson),
+                productIds: _splitList(r.productsJson),
+                startDate: r.startDate,
+                endDate: r.endDate,
+              ),
+          ]);
+
+  static List<String> _splitList(String joined) => joined.isEmpty ? const [] : joined.split(',');
 
   // --- Pending (offline) sales ---
 
@@ -101,6 +122,7 @@ class AppDatabase extends _$AppDatabase {
     required DateTime createdAt,
     String? cashierId,
     String? cashierName,
+    String? promotionId,
   }) {
     return into(pendingSales).insert(
       PendingSalesCompanion.insert(
@@ -110,6 +132,7 @@ class AppDatabase extends _$AppDatabase {
         createdAt: createdAt,
         cashierId: Value(cashierId),
         cashierName: Value(cashierName),
+        promotionId: Value(promotionId),
       ),
       mode: InsertMode.insertOrIgnore,
     );
@@ -343,6 +366,7 @@ class QueuedSale {
   final DateTime createdAt;
   final String? cashierId;
   final String? cashierName;
+  final String? promotionId;
   final String? syncError;
 
   const QueuedSale({
@@ -352,6 +376,7 @@ class QueuedSale {
     required this.createdAt,
     this.cashierId,
     this.cashierName,
+    this.promotionId,
     this.syncError,
   });
 
@@ -362,6 +387,7 @@ class QueuedSale {
         createdAt: r.createdAt,
         cashierId: r.cashierId,
         cashierName: r.cashierName,
+        promotionId: r.promotionId,
         syncError: r.syncError,
       );
 
@@ -369,5 +395,6 @@ class QueuedSale {
   // 'product' key the API expects when pushed.
   List<String> get productIds => [for (final i in items) (i['productId'] ?? i['product']) as String];
   bool get waitsForProduct => productIds.any(isLocalProductId);
-  double get total => items.fold(0, (sum, i) => sum + ((i['unitPrice'] as num?) ?? 0) * (i['quantity'] as num));
+  double get total => items.fold(
+      0, (sum, i) => sum + ((i['unitPrice'] as num?) ?? 0) * (i['quantity'] as num) - ((i['discount'] as num?) ?? 0));
 }

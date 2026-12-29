@@ -5,7 +5,7 @@ const { createSale } = require('../services/saleService');
 const { ROLES } = require('../utils/constants');
 
 const recordSale = asyncHandler(async (req, res) => {
-  const { clientTxnId, items, paymentMethod, taxRate, branch, recordedOffline } = req.body;
+  const { clientTxnId, items, paymentMethod, taxRate, branch, recordedOffline, expectedTotal } = req.body;
   const { sale, alreadyExisted } = await createSale({
     clientTxnId,
     items,
@@ -13,6 +13,7 @@ const recordSale = asyncHandler(async (req, res) => {
     taxRate,
     branch,
     recordedOffline,
+    expectedTotal,
     cashierId: req.user._id,
     cashierRole: req.user.role,
   });

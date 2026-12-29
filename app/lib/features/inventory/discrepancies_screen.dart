@@ -50,7 +50,7 @@ class _DiscrepanciesScreenState extends ConsumerState<DiscrepanciesScreen> {
                     selected: _status == s,
                     onSelected: (_) => setState(() => _status = s),
                   ),
-                  const SizedBox(width: 6),
+                  const SizedBox(width: 8),
                 ],
                 const Spacer(),
                 IconButton(icon: const Icon(Icons.refresh), onPressed: () => ref.invalidate(_discrepanciesProvider)),

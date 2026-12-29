@@ -49,8 +49,8 @@ class CategoriesScreen extends ConsumerWidget {
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
                             Icon(_categoryIcons[c] ?? Icons.category_outlined, size: 36, color: AppColors.primaryOrange),
-                            const SizedBox(height: 10),
-                            Text(ProductCategory.label(c), textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w700)),
+                            const SizedBox(height: 12),
+                            Text(ProductCategory.label(c), textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w600)),
                             Text('${products.where((p) => p.category == c).length} products', style: Theme.of(context).textTheme.bodySmall),
                           ],
                         ),

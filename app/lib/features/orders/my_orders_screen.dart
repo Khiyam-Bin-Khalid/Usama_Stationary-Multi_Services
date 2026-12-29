@@ -76,7 +76,7 @@ class _OrderRow extends StatelessWidget {
         (order.paymentStatus == PaymentStatus.unpaid || order.paymentStatus == PaymentStatus.rejected) &&
         !OrderStatus.isTerminal(order.status);
     return Card(
-      margin: const EdgeInsets.only(bottom: 10),
+      margin: const EdgeInsets.only(bottom: 12),
       child: InkWell(
         borderRadius: BorderRadius.circular(12),
         onTap: () => context.go('/orders/${order.id}'),
@@ -90,9 +90,9 @@ class _OrderRow extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('${order.orderNumber} · ${formatCurrency(order.total)}', style: const TextStyle(fontWeight: FontWeight.w700)),
+                    Text('${order.orderNumber} · ${formatCurrency(order.total)}', style: const TextStyle(fontWeight: FontWeight.w600)),
                     Text('${formatDateTime(order.createdAt)} · ${order.itemCount} item(s)', style: Theme.of(context).textTheme.bodySmall),
-                    const SizedBox(height: 6),
+                    const SizedBox(height: 8),
                     Wrap(
                       spacing: 6,
                       runSpacing: 4,

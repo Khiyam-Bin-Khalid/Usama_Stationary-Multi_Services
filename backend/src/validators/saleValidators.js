@@ -5,7 +5,7 @@ const saleItemInputSchema = Joi.object({
   quantity: Joi.number().min(0.01).required(),
 });
 
-const createSaleSchema = Joi.object({
+const saleSchema = Joi.object({
   clientTxnId: Joi.string().min(8).max(100).required(),
   items: Joi.array().items(saleItemInputSchema).min(1).required(),
   paymentMethod: Joi.string().valid('cash', 'card').default('cash'),
@@ -14,11 +14,15 @@ const createSaleSchema = Joi.object({
   recordedOffline: Joi.boolean().default(false),
 });
 
+// What the till showed the customer; a different server total is refused.
+const createSaleSchema = saleSchema.keys({ expectedTotal: Joi.number().min(0) });
+
 // A sale queued on a device also carries when it really happened and who rang
-// it up: it may be pushed days later, by whoever logs in next.
-const syncSaleSchema = createSaleSchema.keys({
+// it up, and the deal applied: it may be pushed days later, by whoever logs in next.
+const syncSaleSchema = saleSchema.keys({
   soldAt: Joi.date().iso(),
   cashierId: Joi.string().hex().length(24),
+  promotion: Joi.string().hex().length(24).allow(null), // deal the till applied, if any
 });
 
 const syncPushSchema = Joi.object({

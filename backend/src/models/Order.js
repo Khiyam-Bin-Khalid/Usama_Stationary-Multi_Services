@@ -15,7 +15,8 @@ const orderItemSchema = new mongoose.Schema(
     category: { type: String, required: true },
     unitPrice: { type: Number, required: true },
     quantity: { type: Number, required: true, min: 1 },
-    lineTotal: { type: Number, required: true },
+    lineTotal: { type: Number, required: true }, // before discount
+    discount: { type: Number }, // absent on orders placed before discounts were stored per line
     jobStatus: { type: String, enum: Object.values(JOB_STATUSES), default: JOB_STATUSES.NONE },
   },
   { _id: false }

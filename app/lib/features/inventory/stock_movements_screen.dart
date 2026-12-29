@@ -102,13 +102,13 @@ class _StockMovementsScreenState extends ConsumerState<StockMovementsScreen> {
                   children: [
                     if (_productId != null) ...[
                       InputChip(label: const Text('One product'), onDeleted: () => setState(() => _productId = null)),
-                      const SizedBox(width: 6),
+                      const SizedBox(width: 8),
                     ],
                     ChoiceChip(label: const Text('All types'), selected: _type == null, onSelected: (_) => setState(() => _type = null)),
-                    const SizedBox(width: 6),
+                    const SizedBox(width: 8),
                     for (final e in _types.entries) ...[
                       ChoiceChip(label: Text(e.value), selected: _type == e.key, onSelected: (_) => setState(() => _type = e.key)),
-                      const SizedBox(width: 6),
+                      const SizedBox(width: 8),
                     ],
                     const SizedBox(width: 12),
                     DropdownButton<String?>(
@@ -168,7 +168,7 @@ class _MovementRow extends StatelessWidget {
       _ => StatusTone.warning,
     };
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 10),
+      padding: const EdgeInsets.symmetric(vertical: 12),
       child: Row(
         children: [
           ProductImage(imageUrl: row.imageUrl, size: 44),
@@ -177,7 +177,7 @@ class _MovementRow extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(row.productName, style: const TextStyle(fontWeight: FontWeight.w600)),
+                Text(row.productName, style: const TextStyle(fontWeight: FontWeight.w500)),
                 Text('SKU ${row.sku ?? '—'} · ${formatDateTime(row.createdAt)}', style: small),
                 Text(
                   [
@@ -198,7 +198,7 @@ class _MovementRow extends StatelessWidget {
             children: [
               Text(
                 '${isIn ? '+' : ''}${row.quantityDelta}',
-                style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16, color: isIn ? AppColors.success : AppColors.accentRed),
+                style: TextStyle(fontWeight: FontWeight.w600, fontSize: 16, color: isIn ? AppColors.success : AppColors.accentRed),
               ),
               Text('${row.previousStock ?? '?'} → ${row.resultingStock}${row.unit != null ? ' ${row.unit}' : ''}', style: small),
               const SizedBox(height: 4),

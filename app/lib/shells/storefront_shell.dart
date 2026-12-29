@@ -136,9 +136,9 @@ class _TopLink extends StatelessWidget {
       onPressed: onTap,
       style: TextButton.styleFrom(
         foregroundColor: selected ? AppColors.primaryOrange : AppColors.textPrimary,
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       ),
-      child: Text(item.label, style: TextStyle(fontWeight: selected ? FontWeight.w700 : FontWeight.w500)),
+      child: Text(item.label, style: TextStyle(fontWeight: selected ? FontWeight.w600 : FontWeight.w400)),
     );
   }
 }

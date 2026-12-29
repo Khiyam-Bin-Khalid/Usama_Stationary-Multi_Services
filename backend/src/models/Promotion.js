@@ -17,17 +17,18 @@ const promotionSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
-promotionSchema.methods.appliesTo = function appliesTo(product) {
-  const now = new Date();
-  if (!this.isActive || now < this.startDate || now > this.endDate) return false;
-  if (this.products.length && this.products.some((p) => p.equals(product._id))) return true;
-  if (this.categories.length && this.categories.includes(product.category)) return true;
-  return false;
+promotionSchema.methods.isWithinDates = function isWithinDates(at) {
+  return at >= this.startDate && at <= this.endDate;
 };
 
+promotionSchema.methods.covers = function covers(product) {
+  return this.products.some((p) => p.equals(product._id)) || this.categories.includes(product.category);
+};
+
+// Discount per unit; never more than the price itself.
 promotionSchema.methods.discountFor = function discountFor(price) {
-  if (this.discountType === 'percent') return (price * this.discountValue) / 100;
-  return Math.min(this.discountValue, price);
+  const discount = this.discountType === 'percent' ? (price * this.discountValue) / 100 : this.discountValue;
+  return Math.min(discount, price);
 };
 
 module.exports = mongoose.model('Promotion', promotionSchema);

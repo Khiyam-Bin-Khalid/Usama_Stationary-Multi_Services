@@ -10,7 +10,7 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
-import 'package:drift/drift.dart' show driftRuntimeOptions;
+import 'package:drift/drift.dart' show Value, driftRuntimeOptions;
 import 'package:drift/native.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -18,6 +18,7 @@ import 'package:sqlite3/open.dart';
 import 'package:usama_book_depot/data/local/app_database.dart';
 import 'package:usama_book_depot/data/models/cart_item.dart';
 import 'package:usama_book_depot/data/models/product.dart';
+import 'package:usama_book_depot/data/models/promotion.dart';
 import 'package:usama_book_depot/data/models/sale.dart';
 import 'package:usama_book_depot/data/models/user.dart';
 import 'package:usama_book_depot/data/remote/api_client.dart';
@@ -651,6 +652,49 @@ void main() {
       await device.sync.syncNow();
       expect((await owner.sales()).length, before + 1);
     });
+  });
+
+  test('a deal is given at the counter online and offline, and a stale price is refused', () async {
+    await device.login(adminEmail, staffPassword, 'admin');
+    final created = await device.productApi.create({'name': 'Deal Bat', 'category': 'sports', 'price': 1000, 'currentStock': 20});
+    final res = await owner.dio.post('/promotions', data: {
+      'name': 'E2E deal', 'discountType': 'percent', 'discountValue': 15, 'products': [created.id],
+      'startDate': DateTime.now().subtract(const Duration(hours: 1)).toUtc().toIso8601String(),
+      'endDate': DateTime.now().add(const Duration(days: 1)).toUtc().toIso8601String(),
+    });
+    final dealId = res.data['promotion']['_id'] as String;
+    await device.sync.syncNow();
+
+    Future<String> sellBat() async {
+      final cart = [CartItem(product: await device.cached(created.id), quantity: 2)];
+      final applied = bestPromotion(cart, await device.db.watchPromotions().first);
+      return (await device.pos.recordSale(items: cart, paymentMethod: 'cash', promotion: applied, cashierId: device.user!.id)).clientTxnId;
+    }
+
+    Future<Map<String, dynamic>> onServer(String id) async => (await owner.sales()).singleWhere((s) => s['clientTxnId'] == id);
+
+    expect((await onServer(await sellBat()))['total'], 1700);
+
+    // Sold offline with the deal; the deal is switched off before the sync.
+    proxy.mode = ProxyMode.down;
+    await device.sync.syncNow();
+    final offlineId = await sellBat();
+    await owner.dio.patch('/promotions/$dealId', data: {'isActive': false});
+    proxy.mode = ProxyMode.up;
+    await device.sync.syncNow();
+    expect(await onServer(offlineId), allOf(containsPair('total', 1700), containsPair('promotionName', 'E2E deal')));
+
+    // The till has not heard the deal is over: refused, then right after a sync.
+    await device.db.replacePromotions([
+      PromotionsCacheCompanion.insert(
+        id: dealId, name: 'E2E deal', discountType: 'percent', discountValue: 15, categoriesJson: '', productsJson: Value(created.id), isActive: const Value(true),
+        startDate: DateTime.now().subtract(const Duration(hours: 1)), endDate: DateTime.now().add(const Duration(days: 1)),
+      ),
+    ]);
+    await expectLater(sellBat(), throwsA(isA<ApiException>().having((e) => e.statusCode, 'status', 409)));
+    await owner.dio.patch('/promotions/$dealId', data: {'isActive': false});
+    await device.sync.pullCatalog();
+    expect((await onServer(await sellBat()))['total'], 2000);
   });
 
   group('month of records', () {

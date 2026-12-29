@@ -5,8 +5,8 @@ import '../../core/format.dart';
 import '../../core/providers.dart';
 import '../../core/roles.dart';
 import '../../core/theme/app_colors.dart';
-import '../../core/theme/status_style.dart';
 import '../../data/remote/api_client.dart';
+import '../../widgets/day_summary.dart';
 import '../reports/records_providers.dart';
 
 final dashboardProvider = FutureProvider.autoDispose<Map<String, dynamic>>((ref) => ref.watch(reportApiProvider).dashboard());
@@ -36,24 +36,10 @@ class DashboardScreen extends ConsumerWidget {
             _ => _StaffDashboard(data: data),
           };
           return ListView(
-            padding: const EdgeInsets.all(20),
+            padding: const EdgeInsets.all(24),
             children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text('Hello, ${user?.name ?? ''}', style: Theme.of(context).textTheme.headlineSmall),
-                        Text('${UserRole.label(role)} dashboard · ${formatDateTime(DateTime.now())}',
-                            style: Theme.of(context).textTheme.bodySmall),
-                      ],
-                    ),
-                  ),
-                  StatusBadge(label: UserRole.label(role), tone: StatusTone.warning),
-                ],
-              ),
-              const SizedBox(height: 20),
+              _Header(name: user?.name ?? '', status: UserRole.label(role)),
+              const SizedBox(height: 24),
               body,
             ],
           );
@@ -83,24 +69,28 @@ class _OfflineDashboard extends ConsumerWidget {
     final out = products.where((p) => p.isActive && p.isOutOfStock).length;
 
     return ListView(
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.all(24),
       children: [
-        Text('Hello, ${user?.name ?? ''}', style: Theme.of(context).textTheme.headlineSmall),
-        Text('${UserRole.label(role)} · working offline · ${formatDateTime(DateTime.now())}', style: Theme.of(context).textTheme.bodySmall),
-        const SizedBox(height: 20),
-        _StatGrid(tiles: [
-          _StatTile(label: isStaff ? 'My revenue today' : "Today's revenue", value: formatCurrency(today?.revenue ?? 0), icon: Icons.payments_outlined, accent: AppColors.success),
-          _StatTile(label: 'Sales today', value: '${today?.invoices ?? 0}', icon: Icons.point_of_sale),
-          _StatTile(label: 'Items sold today', value: formatQuantity(today?.itemsSold ?? 0), icon: Icons.shopping_bag_outlined),
-          _StatTile(label: 'Not synced today', value: '${today?.notSynced ?? 0}', icon: Icons.cloud_upload_outlined, route: '/sync'),
-          _StatTile(label: 'Low stock', value: '$low', icon: Icons.warning_amber_outlined, accent: low > 0 ? AppColors.accentRed : null, route: '/inventory/low-stock'),
-          _StatTile(label: 'Sold out', value: '$out', icon: Icons.remove_shopping_cart_outlined, accent: out > 0 ? AppColors.accentRed : null, route: '/inventory/low-stock'),
-        ]),
+        _Header(name: user?.name ?? '', status: '${UserRole.label(role)} · working offline'),
+        const SizedBox(height: 24),
+        _Overview(
+          takings: _Takings(
+            title: isStaff ? 'My takings today' : "Today's takings",
+            revenue: today?.revenue ?? 0,
+            sales: today?.invoices ?? 0,
+            items: today?.itemsSold ?? 0,
+          ),
+          attention: [
+            _Attention('Not synced today', today?.notSynced ?? 0, route: '/sync'),
+            _Attention('Low stock', low, route: '/inventory/low-stock', urgent: true),
+            _Attention('Sold out', out, route: '/inventory/low-stock', urgent: true),
+          ],
+        ),
         const SizedBox(height: 24),
         const _SectionTitle('Available offline'),
         const SizedBox(height: 8),
         _QuickActions(actions: [
-          const _Action('New sale', Icons.point_of_sale, '/pos', primary: true),
+          const _Action('New sale', Icons.point_of_sale, '/pos?tab=new'),
           _Action(isStaff ? 'Check stock' : 'Products & stock', Icons.inventory_2_outlined, '/inventory'),
           if (Permissions.consolidatedReports(role)) const _Action('Daily records', Icons.table_chart_outlined, '/records'),
           const _Action('Sync queue', Icons.cloud_upload_outlined, '/sync'),
@@ -130,22 +120,20 @@ class _StaffDashboard extends StatelessWidget {
       children: [
         _ShiftCard(shift: shift),
         const SizedBox(height: 16),
-        _StatGrid(tiles: [
-          _StatTile(label: 'My sales today', value: '${mine['salesCount'] ?? 0}', icon: Icons.receipt_long_outlined),
-          _StatTile(label: 'My revenue today', value: formatCurrency(mine['totalRevenue'] ?? 0), icon: Icons.payments_outlined),
-          _StatTile(label: 'Items sold', value: '${mine['totalItemsSold'] ?? 0}', icon: Icons.shopping_bag_outlined),
-          _StatTile(
-            label: 'My open stock reports',
-            value: '${data['openDiscrepancies'] ?? 0}',
-            icon: Icons.flag_outlined,
-            accent: (data['openDiscrepancies'] ?? 0) > 0 ? AppColors.primaryOrange : null,
+        _Overview(
+          takings: _Takings(
+            title: 'My takings today',
+            revenue: (mine['totalRevenue'] ?? 0) as num,
+            sales: (mine['salesCount'] ?? 0) as num,
+            items: (mine['totalItemsSold'] ?? 0) as num,
           ),
-        ]),
+          attention: [_Attention('My open stock reports', (data['openDiscrepancies'] ?? 0) as num, route: '/inventory/discrepancies')],
+        ),
         const SizedBox(height: 24),
         const _SectionTitle('Quick actions'),
         const SizedBox(height: 8),
         const _QuickActions(actions: [
-          _Action('New sale', Icons.point_of_sale, '/pos', primary: true),
+          _Action('New sale', Icons.point_of_sale, '/pos?tab=new'),
           _Action('Check stock', Icons.inventory_2_outlined, '/inventory'),
           _Action('My stock reports', Icons.flag_outlined, '/inventory/discrepancies'),
           _Action('My sales', Icons.bar_chart_outlined, '/reports'),
@@ -176,7 +164,7 @@ class _AdminDashboard extends StatelessWidget {
         const _SectionTitle('Quick actions'),
         const SizedBox(height: 8),
         const _QuickActions(actions: [
-          _Action('New sale', Icons.point_of_sale, '/pos', primary: true),
+          _Action('New sale', Icons.point_of_sale, '/pos?tab=new'),
           _Action('Add product', Icons.add_box_outlined, '/inventory'),
           _Action('Orders', Icons.local_shipping_outlined, '/admin/orders'),
           _Action('Payments', Icons.receipt_long_outlined, '/admin/payments'),
@@ -184,8 +172,6 @@ class _AdminDashboard extends StatelessWidget {
           _Action('Reports', Icons.bar_chart_outlined, '/reports'),
           _Action('Daily records', Icons.table_chart_outlined, '/records'),
         ]),
-        const SizedBox(height: 24),
-        _CategoryBreakdown(data: data),
       ],
     );
   }
@@ -206,16 +192,27 @@ class _SuperAdminDashboard extends StatelessWidget {
       children: [
         _StoreStats(data: data),
         const SizedBox(height: 16),
-        _StatGrid(tiles: [
-          _StatTile(label: 'Admins', value: '${accounts['admins'] ?? 0}', icon: Icons.admin_panel_settings_outlined),
-          _StatTile(label: 'Staff', value: '${accounts['staff'] ?? 0}', icon: Icons.badge_outlined),
-          _StatTile(label: 'Customers', value: '${accounts['customers'] ?? 0}', icon: Icons.people_outline),
-        ]),
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+            child: Wrap(
+              spacing: 32,
+              runSpacing: 8,
+              children: [
+                for (final (label, key) in const [('Admins', 'admins'), ('Staff', 'staff'), ('Customers', 'customers')])
+                  Text.rich(TextSpan(children: [
+                    TextSpan(text: '${accounts[key] ?? 0}', style: const TextStyle(fontWeight: FontWeight.w500)),
+                    TextSpan(text: '  $label', style: const TextStyle(color: AppColors.textSecondary)),
+                  ])),
+              ],
+            ),
+          ),
+        ),
         const SizedBox(height: 24),
         const _SectionTitle('Quick actions'),
         const SizedBox(height: 8),
         const _QuickActions(actions: [
-          _Action('New sale', Icons.point_of_sale, '/pos', primary: true),
+          _Action('New sale', Icons.point_of_sale, '/pos?tab=new'),
           _Action('Accounts & roles', Icons.manage_accounts_outlined, '/admin/staff'),
           _Action('Audit log', Icons.history_outlined, '/admin/audit-log'),
           _Action('Inventory', Icons.inventory_2_outlined, '/inventory'),
@@ -223,8 +220,6 @@ class _SuperAdminDashboard extends StatelessWidget {
           _Action('Reports', Icons.bar_chart_outlined, '/reports'),
           _Action('Daily records', Icons.table_chart_outlined, '/records'),
         ]),
-        const SizedBox(height: 24),
-        _CategoryBreakdown(data: data),
         const SizedBox(height: 24),
         const _SectionTitle('Recent activity (audit log)'),
         const SizedBox(height: 8),
@@ -266,63 +261,176 @@ class _StoreStats extends StatelessWidget {
     final out = (data['outOfStockCount'] ?? 0) as num;
     final pending = (data['pendingOrders'] ?? 0) as num;
     final disc = (data['openDiscrepancies'] ?? 0) as num;
-    return _StatGrid(tiles: [
-      _StatTile(label: "Today's revenue", value: formatCurrency(today['totalRevenue'] ?? 0), icon: Icons.payments_outlined, accent: AppColors.success),
-      _StatTile(label: 'POS sales today', value: '${today['posSalesCount'] ?? 0}', icon: Icons.point_of_sale),
-      _StatTile(label: 'Items sold today', value: '${today['totalItemsSold'] ?? 0}', icon: Icons.shopping_bag_outlined),
-      _StatTile(label: 'Open orders', value: '$pending', icon: Icons.shopping_bag_outlined, accent: pending > 0 ? AppColors.primaryOrange : null, route: '/admin/orders'),
-      _StatTile(label: 'Receipts to verify', value: '${data['paymentsToReview'] ?? 0}', icon: Icons.receipt_long_outlined, accent: ((data['paymentsToReview'] ?? 0) as num) > 0 ? AppColors.accentRed : null, route: '/admin/payments'),
-      _StatTile(label: 'Low stock', value: '$low', icon: Icons.warning_amber_outlined, accent: low > 0 ? AppColors.accentRed : null, route: '/inventory/low-stock'),
-      _StatTile(label: 'Out of stock', value: '$out', icon: Icons.remove_shopping_cart_outlined, accent: out > 0 ? AppColors.accentRed : null, route: '/inventory/low-stock'),
-      _StatTile(label: 'Open stock reports', value: '$disc', icon: Icons.flag_outlined, accent: disc > 0 ? AppColors.primaryOrange : null, route: '/inventory/discrepancies'),
-      _StatTile(label: 'Unread alerts', value: '${data['unreadNotifications'] ?? 0}', icon: Icons.notifications_outlined, accent: (data['unreadNotifications'] ?? 0) > 0 ? AppColors.accentRed : null, route: '/notifications'),
-    ]);
+    return _Overview(
+      takings: _Takings(
+        title: "Today's takings",
+        revenue: (today['totalRevenue'] ?? 0) as num,
+        sales: (today['posSalesCount'] ?? 0) as num,
+        items: (today['totalItemsSold'] ?? 0) as num,
+        categories: (data['categoriesToday'] as List? ?? []).cast<Map<String, dynamic>>(),
+      ),
+      attention: [
+        _Attention('Open orders', pending, route: '/admin/orders'),
+        _Attention('Receipts to verify', (data['paymentsToReview'] ?? 0) as num, route: '/admin/payments', urgent: true),
+        _Attention('Low stock', low, route: '/inventory/low-stock', urgent: true),
+        _Attention('Out of stock', out, route: '/inventory/low-stock', urgent: true),
+        _Attention('Open stock reports', disc, route: '/inventory/discrepancies'),
+        _Attention('Unread alerts', (data['unreadNotifications'] ?? 0) as num, route: '/notifications'),
+      ],
+    );
   }
 }
 
-class _CategoryBreakdown extends StatelessWidget {
-  final Map<String, dynamic> data;
-  const _CategoryBreakdown({required this.data});
+class _Header extends StatelessWidget {
+  final String name;
+  final String status;
+  const _Header({required this.name, required this.status});
+
+  @override
+  Widget build(BuildContext context) => Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(formatFullDay(DateTime.now()), style: Theme.of(context).textTheme.headlineSmall),
+          const SizedBox(height: 4),
+          Text('$name · $status', style: Theme.of(context).textTheme.bodySmall),
+        ],
+      );
+}
+
+/// The day's takings beside the things waiting for someone.
+class _Overview extends StatelessWidget {
+  final _Takings takings;
+  final List<_Attention> attention;
+  const _Overview({required this.takings, required this.attention});
 
   @override
   Widget build(BuildContext context) {
-    final cats = (data['categoriesToday'] as List? ?? []).cast<Map<String, dynamic>>();
-    final max = cats.isEmpty ? 1.0 : (cats.first['revenue'] as num).toDouble().clamp(1, double.infinity);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
+    final list = Card(
+      color: AppColors.background,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(8, 24, 8, 12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const Padding(padding: EdgeInsets.fromLTRB(16, 0, 16, 8), child: _SectionTitle('Needs attention')),
+            for (final item in attention) ...[const Divider(indent: 16, endIndent: 16), item],
+          ],
+        ),
+      ),
+    );
+    return LayoutBuilder(
+      builder: (context, constraints) => constraints.maxWidth < 760
+          ? Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [takings, const SizedBox(height: 16), list])
+          : IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [Expanded(flex: 2, child: takings), const SizedBox(width: 16), Expanded(child: list)],
+              ),
+            ),
+    );
+  }
+}
+
+/// Money in today and, for the whole shop, which counters it came from. The
+/// leading category carries the accent.
+class _Takings extends StatelessWidget {
+  final String title;
+  final num revenue;
+  final num sales;
+  final num items;
+  final List<Map<String, dynamic>>? categories;
+  const _Takings({required this.title, required this.revenue, required this.sales, required this.items, this.categories});
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    final cats = categories;
+    final max = cats == null || cats.isEmpty ? 1.0 : (cats.first['revenue'] as num).toDouble().clamp(1, double.infinity);
+    return DayBox(
+      title: title,
+      onAddSale: () => context.go('/pos?tab=new'),
       children: [
-        const _SectionTitle("Today's revenue by category"),
-        const SizedBox(height: 8),
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: cats.isEmpty
-                ? const Text('No sales yet today')
-                : Column(
-                    children: [
-                      for (final c in cats)
-                        Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 6),
-                          child: Row(
-                            children: [
-                              SizedBox(width: 130, child: Text(ProductCategory.label(c['category'] as String))),
-                              Expanded(
-                                child: LinearProgressIndicator(
-                                  value: (c['revenue'] as num) / max,
-                                  minHeight: 8,
-                                  borderRadius: BorderRadius.circular(4),
-                                ),
-                              ),
-                              const SizedBox(width: 12),
-                              Text(formatCurrency(c['revenue'] as num), style: const TextStyle(fontWeight: FontWeight.w600)),
-                            ],
-                          ),
-                        ),
-                    ],
-                  ),
+        Text(formatCurrency(revenue), style: text.displaySmall?.copyWith(fontSize: 40, height: 1.1, fontWeight: FontWeight.w500)),
+        const SizedBox(height: 16),
+        ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 400),
+          child: Row(
+            children: [
+              Expanded(
+                child: StatBox(icon: Icons.point_of_sale, label: 'Counter sales', value: formatQuantity(sales)),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: StatBox(icon: Icons.shopping_bag_outlined, label: 'Items sold', value: formatQuantity(items)),
+              ),
+            ],
           ),
         ),
+        if (revenue == 0 && sales == 0) ...[
+          const SizedBox(height: 16),
+          Text('No sales yet today', style: text.bodySmall),
+        ] else if (cats != null) ...[
+          const SizedBox(height: 24),
+          for (final (i, c) in cats.indexed)
+            SizedBox(
+              height: 36,
+              child: Row(
+                children: [
+                  SizedBox(
+                    width: 120,
+                    child: Text(ProductCategory.label(c['category'] as String), maxLines: 1, overflow: TextOverflow.ellipsis),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: LinearProgressIndicator(
+                      value: (c['revenue'] as num) / max,
+                      minHeight: 8,
+                      borderRadius: BorderRadius.circular(4),
+                      color: i == 0 ? AppColors.primaryOrange : const Color(0xFFA8A8A8),
+                      backgroundColor: AppColors.background,
+                    ),
+                  ),
+                  SizedBox(width: 96, child: Text(formatCurrency(c['revenue'] as num), textAlign: TextAlign.right)),
+                ],
+              ),
+            ),
+        ],
       ],
+    );
+  }
+}
+
+class _Attention extends StatelessWidget {
+  final String label;
+  final num count;
+  final String route;
+  final bool urgent;
+  const _Attention(this.label, this.count, {required this.route, this.urgent = false});
+
+  @override
+  Widget build(BuildContext context) {
+    final waiting = count > 0;
+    return InkWell(
+      onTap: () => context.go(route),
+      borderRadius: BorderRadius.circular(8),
+      child: Container(
+        height: 44,
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        child: Row(
+          children: [
+            Expanded(child: Text(label, style: TextStyle(color: waiting ? AppColors.textPrimary : AppColors.textSecondary))),
+            Text(
+              '$count',
+              style: TextStyle(
+                fontWeight: waiting ? FontWeight.w600 : FontWeight.w400,
+                color: !waiting ? AppColors.textSecondary : (urgent ? AppColors.accentRed : AppColors.textPrimary),
+              ),
+            ),
+            const SizedBox(width: 8),
+            const Icon(Icons.chevron_right, size: 18, color: AppColors.textSecondary),
+          ],
+        ),
+      ),
     );
   }
 }
@@ -340,7 +448,7 @@ class _ShiftCard extends StatelessWidget {
         padding: const EdgeInsets.all(16),
         child: Row(
           children: [
-            Icon(Icons.schedule_outlined, color: open ? AppColors.success : AppColors.textSecondary, size: 32),
+            Icon(Icons.schedule_outlined, color: open ? AppColors.success : AppColors.textSecondary, size: 24),
             const SizedBox(width: 12),
             Expanded(
               child: Column(
@@ -350,7 +458,7 @@ class _ShiftCard extends StatelessWidget {
                   Text(
                     open
                         ? 'Since ${formatDateTime(DateTime.parse(s!['openedAt'] as String))} · ${shift!['salesCount']} sale(s) · cash expected ${formatCurrency(shift!['closingCashExpected'] ?? 0)}'
-                        : 'Open a shift with your starting cash so today\'s sales are tied to your drawer.',
+                        : 'Open a shift with your starting cash so today\'s sales are tied to your drawer',
                     style: Theme.of(context).textTheme.bodySmall,
                   ),
                 ],
@@ -361,73 +469,6 @@ class _ShiftCard extends StatelessWidget {
                 ? OutlinedButton(onPressed: () => context.go('/shift'), child: const Text('Close shift'))
                 : ElevatedButton(onPressed: () => context.go('/shift'), child: const Text('Open shift')),
           ],
-        ),
-      ),
-    );
-  }
-}
-
-class _StatGrid extends StatelessWidget {
-  final List<_StatTile> tiles;
-  const _StatGrid({required this.tiles});
-
-  @override
-  Widget build(BuildContext context) {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final columns = (constraints.maxWidth / 200).floor().clamp(1, 4);
-        return GridView.count(
-          crossAxisCount: columns,
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          crossAxisSpacing: 12,
-          mainAxisSpacing: 12,
-          childAspectRatio: 1.9,
-          children: tiles,
-        );
-      },
-    );
-  }
-}
-
-class _StatTile extends StatelessWidget {
-  final String label;
-  final String value;
-  final IconData icon;
-  final Color? accent;
-  final String? route;
-  const _StatTile({required this.label, required this.value, required this.icon, this.accent, this.route});
-
-  @override
-  Widget build(BuildContext context) {
-    final color = accent ?? AppColors.textSecondary;
-    return Card(
-      child: InkWell(
-        onTap: route == null ? null : () => context.go(route!),
-        borderRadius: BorderRadius.circular(12),
-        child: Padding(
-          padding: const EdgeInsets.all(14),
-          child: Row(
-            children: [
-              Container(
-                width: 40,
-                height: 40,
-                decoration: BoxDecoration(color: AppColors.tint(color), borderRadius: BorderRadius.circular(10)),
-                child: Icon(icon, color: color, size: 22),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(value, style: Theme.of(context).textTheme.titleLarge, maxLines: 1, overflow: TextOverflow.ellipsis),
-                    Text(label, style: Theme.of(context).textTheme.bodySmall, maxLines: 1, overflow: TextOverflow.ellipsis),
-                  ],
-                ),
-              ),
-            ],
-          ),
         ),
       ),
     );
@@ -445,8 +486,7 @@ class _Action {
   final String label;
   final IconData icon;
   final String route;
-  final bool primary;
-  const _Action(this.label, this.icon, this.route, {this.primary = false});
+  const _Action(this.label, this.icon, this.route);
 }
 
 class _QuickActions extends StatelessWidget {
@@ -460,9 +500,7 @@ class _QuickActions extends StatelessWidget {
       runSpacing: 8,
       children: [
         for (final a in actions)
-          a.primary
-              ? ElevatedButton.icon(onPressed: () => context.go(a.route), icon: Icon(a.icon, size: 18), label: Text(a.label))
-              : OutlinedButton.icon(onPressed: () => context.go(a.route), icon: Icon(a.icon, size: 18), label: Text(a.label)),
+          OutlinedButton.icon(onPressed: () => context.go(a.route), icon: Icon(a.icon, size: 18), label: Text(a.label)),
       ],
     );
   }

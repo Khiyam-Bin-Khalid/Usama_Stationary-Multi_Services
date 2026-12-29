@@ -11,6 +11,7 @@ const { PAYMENT_METHODS, PAYMENT_STATUSES } = require('../utils/constants');
 const { currentOpenShift, getShiftReport } = require('../services/shiftService');
 const { unreadCount } = require('../services/notificationService');
 const { listAuditLogs } = require('../services/auditService');
+const { startOfShopDay } = require('../utils/shopTime');
 const { ROLES, ORDER_STATUSES, DISCREPANCY_STATUSES } = require('../utils/constants');
 
 // Spec §2: staff see daily figures for their own shift/sales only; admin and
@@ -22,9 +23,7 @@ const salesReport = asyncHandler(async (req, res) => {
     query.source = 'pos';
     query.cashierId = req.user._id;
     if (!query.from && !query.to) {
-      const start = new Date();
-      start.setHours(0, 0, 0, 0);
-      query.from = start;
+      query.from = startOfShopDay();
     }
   }
   const report = await getSalesReport(query);
@@ -41,18 +40,12 @@ const productReport = asyncHandler(async (req, res) => {
   res.json({ products });
 });
 
-function startOfToday() {
-  const d = new Date();
-  d.setHours(0, 0, 0, 0);
-  return d;
-}
-
 // One call that feeds each role's landing dashboard (spec §1: "each role
 // lands on a different dashboard"). Only the sections the role may see are
 // computed and returned.
 const dashboard = asyncHandler(async (req, res) => {
   const { role } = req.user;
-  const today = startOfToday();
+  const today = startOfShopDay();
   const out = { role, generatedAt: new Date().toISOString() };
 
   const openShift = await currentOpenShift(req.user._id);

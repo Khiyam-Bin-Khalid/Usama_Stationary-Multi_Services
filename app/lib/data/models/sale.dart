@@ -17,7 +17,8 @@ class SaleLineItem {
   final String category;
   final double unitPrice;
   final double quantity;
-  final double lineTotal;
+  final double lineTotal; // before discount
+  final double discount;
 
   const SaleLineItem({
     required this.productId,
@@ -28,7 +29,11 @@ class SaleLineItem {
     required this.unitPrice,
     required this.quantity,
     required this.lineTotal,
+    this.discount = 0,
   });
+
+  /// What the customer paid for this line, before tax.
+  double get netTotal => lineTotal - discount;
 
   factory SaleLineItem.fromJson(Map<String, dynamic> json) => SaleLineItem(
     productId: json['product'] is Map
@@ -41,6 +46,7 @@ class SaleLineItem {
     unitPrice: (json['unitPrice'] as num).toDouble(),
     quantity: (json['quantity'] as num).toDouble(),
     lineTotal: (json['lineTotal'] as num).toDouble(),
+    discount: (json['discount'] as num?)?.toDouble() ?? 0,
   );
 
   Map<String, dynamic> toJson() => {
@@ -52,6 +58,7 @@ class SaleLineItem {
     'unitPrice': unitPrice,
     'quantity': quantity,
     'lineTotal': lineTotal,
+    'discount': discount,
   };
 }
 
@@ -61,6 +68,8 @@ class Sale {
   final String invoiceNumber;
   final List<SaleLineItem> items;
   final double subtotal;
+  final double discountTotal;
+  final String? promotionName;
   final double taxAmount;
   final double total;
   final String paymentMethod;
@@ -79,6 +88,8 @@ class Sale {
     required this.invoiceNumber,
     required this.items,
     required this.subtotal,
+    this.discountTotal = 0,
+    this.promotionName,
     required this.taxAmount,
     required this.total,
     required this.paymentMethod,
@@ -95,6 +106,8 @@ class Sale {
     invoiceNumber: invoiceNumber,
     items: items,
     subtotal: subtotal,
+    discountTotal: discountTotal,
+    promotionName: promotionName,
     taxAmount: taxAmount,
     total: total,
     paymentMethod: paymentMethod,
@@ -113,6 +126,8 @@ class Sale {
         .map((e) => SaleLineItem.fromJson(e as Map<String, dynamic>))
         .toList(),
     subtotal: (json['subtotal'] as num).toDouble(),
+    discountTotal: (json['discountTotal'] as num?)?.toDouble() ?? 0,
+    promotionName: json['promotionName'] as String?,
     taxAmount: (json['taxAmount'] as num).toDouble(),
     total: (json['total'] as num).toDouble(),
     paymentMethod: json['paymentMethod'] as String,
@@ -132,6 +147,8 @@ class Sale {
     'invoiceNumber': invoiceNumber,
     'items': items.map((i) => i.toJson()).toList(),
     'subtotal': subtotal,
+    'discountTotal': discountTotal,
+    'promotionName': promotionName,
     'taxAmount': taxAmount,
     'total': total,
     'paymentMethod': paymentMethod,

@@ -169,15 +169,15 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
             decoration: const InputDecoration(labelText: 'Recipient name'),
             validator: (v) => (v == null || v.trim().isEmpty) ? 'Required' : null,
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 12),
           TextFormField(
             controller: _line1Controller,
             decoration: const InputDecoration(labelText: 'Address line 1'),
             validator: (v) => (v == null || v.trim().isEmpty) ? 'Required' : null,
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 12),
           TextFormField(controller: _line2Controller, decoration: const InputDecoration(labelText: 'Address line 2 (optional)')),
-          const SizedBox(height: 10),
+          const SizedBox(height: 12),
           Row(
             children: [
               Expanded(
@@ -187,7 +187,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                   validator: (v) => (v == null || v.trim().isEmpty) ? 'Required' : null,
                 ),
               ),
-              const SizedBox(width: 10),
+              const SizedBox(width: 12),
               Expanded(
                 child: TextFormField(
                   controller: _phoneController,
@@ -198,7 +198,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
               ),
             ],
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 12),
           TextFormField(controller: _windowController, decoration: const InputDecoration(labelText: 'Preferred delivery time (optional)')),
           const SizedBox(height: 24),
           Text('Payment method', style: Theme.of(context).textTheme.titleMedium),
@@ -313,7 +313,7 @@ class _PaymentOption extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(title, style: const TextStyle(fontWeight: FontWeight.w600)),
+                      Text(title, style: const TextStyle(fontWeight: FontWeight.w500)),
                       Text(subtitle, style: Theme.of(context).textTheme.bodySmall),
                     ],
                   ),

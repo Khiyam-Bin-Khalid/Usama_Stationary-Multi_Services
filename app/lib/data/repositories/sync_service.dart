@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'package:connectivity_plus/connectivity_plus.dart';
+import 'package:drift/drift.dart' show Value;
 import '../../core/roles.dart';
 import '../local/app_database.dart';
 import '../models/sale.dart';
@@ -227,6 +228,7 @@ class SyncService {
         'recordedOffline': true,
         'soldAt': s.createdAt.toUtc().toIso8601String(),
         if (s.cashierId != null) 'cashierId': s.cashierId,
+        'promotion': s.promotionId,
       };
 
   // ── Push: product photos ──────────────────────────────────────────────────
@@ -300,6 +302,8 @@ class SyncService {
         discountType: p['discountType'] as String,
         discountValue: (p['discountValue'] as num).toDouble(),
         categoriesJson: (p['categories'] as List? ?? []).join(','),
+        productsJson: Value((p['products'] as List? ?? []).join(',')),
+        isActive: Value(p['isActive'] as bool? ?? true),
         startDate: DateTime.parse(p['startDate'] as String),
         endDate: DateTime.parse(p['endDate'] as String),
       );

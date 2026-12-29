@@ -38,12 +38,12 @@ class TokenStorage {
     required String refreshToken,
     required String role,
   }) async {
-    await Future.wait([
-      _storage.write(key: _accessKey, value: accessToken),
-      _storage.write(key: _refreshKey, value: refreshToken),
-      _storage.write(key: _roleKey, value: role),
-      _storage.write(key: _loggedOutKey, value: 'false'),
-    ]);
+    // One at a time: on web the first write creates the encryption key, and
+    // parallel writes would each create one and make the others unreadable.
+    await _storage.write(key: _accessKey, value: accessToken);
+    await _storage.write(key: _refreshKey, value: refreshToken);
+    await _storage.write(key: _roleKey, value: role);
+    await _storage.write(key: _loggedOutKey, value: 'false');
   }
 
   Future<String?> get accessToken => _storage.read(key: _accessKey);

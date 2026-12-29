@@ -121,13 +121,13 @@ unauthorized/forbidden responses.
 | `POST /auth/login` | Public | Log in and receive access/refresh tokens and account details. Body: `email`, `password`; optional `role` hint (`superadmin`, `admin`, `staff`, `customer`). A role hint does not grant permissions. |
 | `POST /auth/refresh` | Public | Exchange a valid refresh token for refreshed authentication tokens. Body: `refreshToken`. |
 | `GET /auth/me` | Authenticated | Get the current account profile. |
-| `POST /auth/staff` | Superadmin | Legacy staff-account creation endpoint. Body: `name`, `email`, `password`, `role` (`admin` or `staff`); optional `phone`, `branch`. |
-| `POST /auth/register-staff` | Superadmin | Create a staff account. Same body as `POST /auth/staff`. |
+| `POST /auth/staff` | Admin+ | Create a staff account; only a Superadmin may set `role` to `admin`. Body: `name`, `email`, `password`, `role` (`admin` or `staff`); optional `phone`, `branch`. |
+| `POST /auth/register-staff` | Admin+ | Create a staff account. Same body as `POST /auth/staff`. |
 | `POST /auth/register-admin` | Superadmin | Create an admin account. Same body as `POST /auth/staff`; set `role` to `admin`. |
 
 ### User administration — `/users`
 
-All routes require a Superadmin token.
+All routes require a Superadmin token, except that Admins may call `GET /users`, which then lists Staff only.
 
 | Method and path | Function and request |
 |---|---|
@@ -175,7 +175,7 @@ All routes require Staff+.
 
 | Method and path | Function and request |
 |---|---|
-| `POST /sales` | Record a POS sale and deduct inventory. Body: `clientTxnId`, `items` (each has product ID and `quantity`), optional `paymentMethod` (`cash` or `card`), `taxRate`, `branch`, `recordedOffline`. |
+| `POST /sales` | Record a POS sale and deduct inventory. Body: `clientTxnId`, `items` (each has product ID and `quantity`), optional `paymentMethod` (`cash` or `card`), `taxRate`, `branch`, `recordedOffline`, `expectedTotal`. The best running promotion is applied; if the total differs from `expectedTotal`, the sale is refused with 409. |
 | `GET /sales` | List sales. Optional query: `from`, `to`, `category`, `shift`, `page`, `limit`. |
 | `GET /sales/:id` | Get sale details. |
 
@@ -185,7 +185,7 @@ All routes require Staff+.
 
 | Method and path | Function and request |
 |---|---|
-| `POST /sync/push` | Synchronize queued POS sales. Body: `sales` array using the `POST /sales` sale format. Each transaction is idempotent by `clientTxnId`; response reports success/error per sale. |
+| `POST /sync/push` | Synchronize queued POS sales. Body: `sales` array using the `POST /sales` sale format (without `expectedTotal`), plus optional `soldAt`, `cashierId` and `promotion`: the ID of the deal the till applied. Without `promotion` the sale is recorded without a discount. Each transaction is idempotent by `clientTxnId`; response reports success/error per sale. |
 | `GET /sync/pull` | Pull product and promotion changes. Optional query: `since` timestamp (ISO 8601); omitted means all available changes. |
 
 ### Reports and dashboard — `/reports`

@@ -40,7 +40,7 @@ class ProfileScreen extends ConsumerWidget {
                       radius: 28,
                       backgroundColor: AppColors.tint(AppColors.primaryOrange),
                       child: Text((user?.name.isNotEmpty ?? false) ? user!.name[0].toUpperCase() : '?',
-                          style: const TextStyle(color: AppColors.primaryDark, fontWeight: FontWeight.w800, fontSize: 22)),
+                          style: const TextStyle(color: AppColors.primaryDark, fontWeight: FontWeight.w600, fontSize: 22)),
                     ),
                     const SizedBox(width: 16),
                     Expanded(
@@ -98,7 +98,7 @@ class ProfileScreen extends ConsumerWidget {
                                   items[i].type == NotificationType.paymentRejected ? Icons.error_outline : Icons.notifications_outlined,
                                   color: items[i].type == NotificationType.paymentRejected ? AppColors.accentRed : AppColors.primaryOrange,
                                 ),
-                                title: Text(items[i].title, style: TextStyle(fontWeight: items[i].isRead ? FontWeight.w500 : FontWeight.w700)),
+                                title: Text(items[i].title, style: TextStyle(fontWeight: items[i].isRead ? FontWeight.w400 : FontWeight.w600)),
                                 subtitle: Text('${items[i].message}\n${formatDateTime(items[i].createdAt)}'),
                                 isThreeLine: true,
                                 onTap: () async {

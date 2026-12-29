@@ -110,8 +110,8 @@ class PromotionsAdminScreen extends ConsumerWidget {
                     'discountType': discountType,
                     'discountValue': double.tryParse(valueController.text) ?? 0,
                     'categories': categories.toList(),
-                    'startDate': start.toIso8601String(),
-                    'endDate': end.toIso8601String(),
+                    'startDate': start.toUtc().toIso8601String(),
+                    'endDate': end.toUtc().toIso8601String(),
                   });
                   if (dialogContext.mounted) Navigator.pop(dialogContext);
                   ref.invalidate(_promotionsProvider);

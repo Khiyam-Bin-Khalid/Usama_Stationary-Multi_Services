@@ -4,9 +4,10 @@ import 'package:flutter/material.dart';
 /// these; every screen picks from this list via AppTheme / StatusStyle.
 ///
 /// Usage map (see app_theme.dart for where each is applied):
-///  primaryOrange  primary action buttons, selected tab/nav item, login button,
-///                 selected role tile, active step, primary-action icons
-///  primaryDark    hover (web) + pressed state of primary buttons, focused input border
+///  primaryOrange  the one primary action on a screen, selected tab, active step,
+///                 the leading bar in a chart
+///  primaryDark    hover (web) + pressed state of primary buttons, focused input
+///                 border, text on an orange tint
 ///  accentRed      low-stock / out-of-stock / deal ribbons, delete buttons,
 ///                 errors + invalid field borders, notification badge, refund tag
 ///  success        paid / delivered / completed tags, synced indicator, success toasts
@@ -27,6 +28,7 @@ class AppColors {
   static const Color textPrimary = Color(0xFF1A1A1A);
   static const Color textSecondary = Color(0xFF6B6B6B);
   static const Color border = Color(0xFFE5E5E5);
+  static const Color paper = Color(0xFFF8F5EF); // storefront banner
 
   /// Soft fill for badges/indicators: the token at 12% over the white
   /// background, so the badge text can be the token itself.

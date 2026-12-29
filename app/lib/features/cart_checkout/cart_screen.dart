@@ -5,6 +5,7 @@ import '../../core/format.dart';
 import '../../core/responsive.dart';
 import '../../core/theme/app_colors.dart';
 import '../../data/models/cart_item.dart';
+import '../../widgets/ledger.dart';
 import '../../widgets/product_image.dart';
 import 'shop_cart_provider.dart';
 
@@ -60,14 +61,8 @@ class CartScreen extends ConsumerWidget {
             ),
             const SizedBox(height: 4),
             Text('Discounts, delivery charges and tax are shown at checkout.', style: Theme.of(context).textTheme.bodySmall),
-            const Divider(height: 24),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                const Text('Subtotal', style: TextStyle(fontWeight: FontWeight.w600)),
-                Text(formatCurrency(subtotal), style: Theme.of(context).textTheme.titleLarge),
-              ],
-            ),
+            const SizedBox(height: 16),
+            RuledTotal(label: 'Subtotal', value: formatCurrency(subtotal)),
             const SizedBox(height: 16),
             FilledButton.icon(
               onPressed: () => context.go('/checkout'),
@@ -128,7 +123,7 @@ class _CartLine extends StatelessWidget {
           icon: const Icon(Icons.remove_circle_outline),
           onPressed: () => onQuantity(item.quantity - 1),
         ),
-        Text('${item.quantity}', style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
+        Text('${item.quantity}', style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 16)),
         IconButton(
           tooltip: 'Increase',
           icon: const Icon(Icons.add_circle_outline),
@@ -153,19 +148,19 @@ class _CartLine extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(p.name, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15), maxLines: 2, overflow: TextOverflow.ellipsis),
+                Text(p.name, style: const TextStyle(fontWeight: FontWeight.w500, fontSize: 15), maxLines: 2, overflow: TextOverflow.ellipsis),
                 const SizedBox(height: 2),
                 Text('SKU ${p.sku}', style: Theme.of(context).textTheme.bodySmall),
                 Text('Unit price ${formatCurrency(p.price)}', style: Theme.of(context).textTheme.bodySmall),
                 if (!p.isMadeToOrder && item.quantity >= p.currentStock)
                   Text('Only ${p.currentStock} available', style: const TextStyle(color: AppColors.accentRed, fontSize: 12)),
-                const SizedBox(height: 6),
+                const SizedBox(height: 8),
                 if (phone)
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       qtyControls,
-                      Text(formatCurrency(item.lineTotal), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
+                      Text(formatCurrency(item.lineTotal), style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15)),
                     ],
                   ),
                 if (phone) Align(alignment: Alignment.centerLeft, child: remove),
@@ -177,7 +172,7 @@ class _CartLine extends StatelessWidget {
             const SizedBox(width: 16),
             SizedBox(
               width: 110,
-              child: Text(formatCurrency(item.lineTotal), textAlign: TextAlign.right, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
+              child: Text(formatCurrency(item.lineTotal), textAlign: TextAlign.right, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15)),
             ),
             const SizedBox(width: 8),
             IconButton(tooltip: 'Remove', icon: const Icon(Icons.delete_outline, color: AppColors.accentRed), onPressed: onRemove),

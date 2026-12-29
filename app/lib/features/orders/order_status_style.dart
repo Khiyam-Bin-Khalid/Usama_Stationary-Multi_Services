@@ -60,7 +60,7 @@ String orderStatusHint(String status) {
     case OrderStatus.delivered:
       return 'Your order has been delivered.';
     case OrderStatus.completed:
-      return 'Order complete. Thank you!';
+      return 'Order complete. Thank you.';
     case OrderStatus.cancelled:
       return 'This order was cancelled.';
     default:

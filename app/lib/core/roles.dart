@@ -33,7 +33,9 @@ class Permissions {
 
   static bool _adminUp(String r) => r == UserRole.superadmin || r == UserRole.admin;
 
+  /// Change roles, deactivate or delete accounts, and create Admins.
   static bool manageAccounts(String r) => r == UserRole.superadmin;
+  static bool createStaff(String r) => _adminUp(r);
   static bool viewAuditLog(String r) => r == UserRole.superadmin;
   static bool editInventory(String r) => _adminUp(r);
   static bool consolidatedReports(String r) => _adminUp(r);
@@ -49,7 +51,7 @@ class Permissions {
 
   /// Route-level guard used by the router redirect.
   static bool canAccessPath(String role, String path) {
-    if (path.startsWith('/admin/staff')) return manageAccounts(role);
+    if (path.startsWith('/admin/staff')) return createStaff(role);
     if (path.startsWith('/admin/audit-log')) return viewAuditLog(role);
     if (path.startsWith('/admin/orders')) return manageOrders(role);
     if (path.startsWith('/admin/delivery')) return manageDelivery(role);

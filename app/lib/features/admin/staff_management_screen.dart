@@ -8,20 +8,21 @@ import '../../data/models/user.dart';
 
 final _staffListProvider = FutureProvider.autoDispose<List<AppUser>>((ref) => ref.watch(userApiProvider).list());
 
-/// Spec §2 / §3.1: only the Super Admin registers, deletes and re-assigns
-/// Admin and Staff accounts. The route itself is guarded in the router.
+/// Admins see and create Staff accounts. Only the Super Admin sees Admins,
+/// creates them, and changes roles or deactivates and deletes accounts.
 class StaffManagementScreen extends ConsumerWidget {
   const StaffManagementScreen({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final usersAsync = ref.watch(_staffListProvider);
+    final canManage = Permissions.manageAccounts(ref.watch(authStateProvider).valueOrNull?.role ?? UserRole.staff);
 
     return Scaffold(
       floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => _showCreateDialog(context, ref),
+        onPressed: () => _showCreateDialog(context, ref, canCreateAdmins: canManage),
         icon: const Icon(Icons.person_add_alt),
-        label: const Text('New account'),
+        label: Text(canManage ? 'New account' : 'New staff account'),
       ),
       body: usersAsync.when(
         loading: () => const Center(child: CircularProgressIndicator()),
@@ -41,15 +42,15 @@ class StaffManagementScreen extends ConsumerWidget {
                   color: isOwner ? AppColors.primaryOrange : AppColors.textSecondary,
                 ),
               ),
-              title: Text(u.name, style: const TextStyle(fontWeight: FontWeight.w600)),
+              title: Text(u.name, style: const TextStyle(fontWeight: FontWeight.w500)),
               subtitle: Text(u.email),
               trailing: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   StatusBadge(label: UserRole.label(u.role), tone: isOwner ? StatusTone.warning : StatusTone.info),
-                  const SizedBox(width: 6),
+                  const SizedBox(width: 8),
                   StatusBadge(label: u.isActive ? 'Active' : 'Disabled', tone: u.isActive ? StatusTone.success : StatusTone.neutral),
-                  if (!isOwner)
+                  if (canManage && !isOwner)
                     PopupMenuButton<String>(
                       onSelected: (choice) => _handle(context, ref, u, choice),
                       itemBuilder: (_) => [
@@ -108,7 +109,7 @@ class StaffManagementScreen extends ConsumerWidget {
     }
   }
 
-  void _showCreateDialog(BuildContext context, WidgetRef ref) {
+  void _showCreateDialog(BuildContext context, WidgetRef ref, {required bool canCreateAdmins}) {
     final nameController = TextEditingController();
     final emailController = TextEditingController();
     final passwordController = TextEditingController();
@@ -118,7 +119,7 @@ class StaffManagementScreen extends ConsumerWidget {
       context: context,
       builder: (dialogContext) => StatefulBuilder(
         builder: (dialogContext, setDialogState) => AlertDialog(
-          title: const Text('New staff / admin account'),
+          title: Text(canCreateAdmins ? 'New staff / admin account' : 'New staff account'),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -127,16 +128,18 @@ class StaffManagementScreen extends ConsumerWidget {
               TextField(controller: emailController, decoration: const InputDecoration(labelText: 'Email')),
               const SizedBox(height: 8),
               TextField(controller: passwordController, obscureText: true, decoration: const InputDecoration(labelText: 'Temporary password')),
-              const SizedBox(height: 8),
-              DropdownButtonFormField<String>(
-                initialValue: role,
-                decoration: const InputDecoration(labelText: 'Role'),
-                items: const [
-                  DropdownMenuItem(value: UserRole.staff, child: Text('Staff — counter sales, read-only stock')),
-                  DropdownMenuItem(value: UserRole.admin, child: Text('Admin — inventory, orders, promotions, reports')),
-                ],
-                onChanged: (v) => setDialogState(() => role = v!),
-              ),
+              if (canCreateAdmins) ...[
+                const SizedBox(height: 8),
+                DropdownButtonFormField<String>(
+                  initialValue: role,
+                  decoration: const InputDecoration(labelText: 'Role'),
+                  items: const [
+                    DropdownMenuItem(value: UserRole.staff, child: Text('Staff — counter sales, read-only stock')),
+                    DropdownMenuItem(value: UserRole.admin, child: Text('Admin — inventory, orders, promotions, reports')),
+                  ],
+                  onChanged: (v) => setDialogState(() => role = v!),
+                ),
+              ],
             ],
           ),
           actions: [

@@ -80,7 +80,7 @@ class _AuditTile extends StatelessWidget {
     return ExpansionTile(
       leading: Icon(isSecurity ? Icons.security_outlined : Icons.history_outlined,
           color: isSecurity ? AppColors.accentRed : AppColors.textSecondary),
-      title: Text(action, style: const TextStyle(fontWeight: FontWeight.w600)),
+      title: Text(action, style: const TextStyle(fontWeight: FontWeight.w500)),
       subtitle: Text(
         '${actor?['name'] ?? 'system'}${entry['actorRole'] != null ? ' (${entry['actorRole']})' : ''} · ${entry['entityType']} · ${formatDateTime(DateTime.parse(entry['createdAt'] as String))}',
       ),
@@ -88,9 +88,9 @@ class _AuditTile extends StatelessWidget {
       expandedCrossAxisAlignment: CrossAxisAlignment.start,
       children: [
         if (entry['entityId'] != null) Text('Entity: ${entry['entityId']}', style: Theme.of(context).textTheme.bodySmall),
-        if (before != null) ...[const SizedBox(height: 6), const Text('Before', style: TextStyle(fontWeight: FontWeight.w600)), Text(jsonEncode(before), style: mono)],
-        if (after != null) ...[const SizedBox(height: 6), const Text('After', style: TextStyle(fontWeight: FontWeight.w600)), Text(jsonEncode(after), style: mono)],
-        if (details != null) ...[const SizedBox(height: 6), const Text('Details', style: TextStyle(fontWeight: FontWeight.w600)), Text(jsonEncode(details), style: mono)],
+        if (before != null) ...[const SizedBox(height: 8), const Text('Before', style: TextStyle(fontWeight: FontWeight.w500)), Text(jsonEncode(before), style: mono)],
+        if (after != null) ...[const SizedBox(height: 8), const Text('After', style: TextStyle(fontWeight: FontWeight.w500)), Text(jsonEncode(after), style: mono)],
+        if (details != null) ...[const SizedBox(height: 8), const Text('Details', style: TextStyle(fontWeight: FontWeight.w500)), Text(jsonEncode(details), style: mono)],
       ],
     );
   }

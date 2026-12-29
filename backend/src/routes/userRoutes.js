@@ -7,10 +7,13 @@ const { ROLES } = require('../utils/constants');
 
 const router = express.Router();
 
-// Spec §2: register/delete/assign roles — Super Admin only.
-router.use(authenticate, requireRole(ROLES.SUPERADMIN));
+router.use(authenticate);
 
-router.get('/', validate(listUsersQuerySchema, 'query'), userController.listUsers);
+// Admins see the Staff accounts only (enforced in the controller).
+router.get('/', requireRole(ROLES.SUPERADMIN, ROLES.ADMIN), validate(listUsersQuerySchema, 'query'), userController.listUsers);
+
+// Spec §2: edit, delete and assign roles — Super Admin only.
+router.use(requireRole(ROLES.SUPERADMIN));
 router.get('/:id', userController.getUser);
 router.patch('/:id', validate(updateUserSchema), userController.updateUser);
 router.patch('/:id/role', validate(changeRoleSchema), userController.changeRole);

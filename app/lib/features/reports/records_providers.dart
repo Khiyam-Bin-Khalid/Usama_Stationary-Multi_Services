@@ -107,7 +107,7 @@ List<StockRecordRow> buildStockRecord(Iterable<Sale> sales, List<Product> produc
   final sold = <String, ({SaleLineItem line, double qty, double value})>{};
   for (final item in sales.expand((s) => s.items)) {
     final seen = sold[item.productId];
-    sold[item.productId] = (line: item, qty: (seen?.qty ?? 0) + item.quantity, value: (seen?.value ?? 0) + item.lineTotal);
+    sold[item.productId] = (line: item, qty: (seen?.qty ?? 0) + item.quantity, value: (seen?.value ?? 0) + item.netTotal);
   }
 
   final rows = [

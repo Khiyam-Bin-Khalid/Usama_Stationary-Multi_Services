@@ -101,7 +101,7 @@ void main() {
 
     // ── Online: first sign-in on this device ────────────────────────────
     await signIn();
-    await pumpUntil(tester, find.textContaining('Hello, Uzma Admin'));
+    await pumpUntil(tester, find.textContaining('Uzma Admin · Admin'));
     await pumpUntil(tester, find.text('Synced with server'));
     await shot(tester, '1-online-dashboard');
 
@@ -133,19 +133,19 @@ void main() {
 
     // ── Offline: sell it ────────────────────────────────────────────────
     router().go('/pos');
-    await pumpUntil(tester, find.text('New Sale'));
-    await tester.tap(find.text('New Sale'));
-    await pumpUntil(tester, find.text('Search products...'));
-    await tester.enterText(find.widgetWithText(TextField, 'Search products...'), productName);
+    await pumpUntil(tester, find.text('New sale'));
+    await tester.tap(find.text('New sale'));
+    await pumpUntil(tester, find.text('Search products'));
+    await tester.enterText(find.widgetWithText(TextField, 'Search products'), productName);
     final tile = find.descendant(of: find.byType(Card), matching: find.text(productName));
     await pumpUntil(tester, tile);
     await tester.tap(tile);
     await tester.pump();
     await tester.tap(find.byIcon(Icons.add_circle_outline));
     await tester.pump();
-    await pumpUntil(tester, find.textContaining('Complete Sale'));
-    await pumpUntil(tester, find.byType(SnackBar).evaluate().isEmpty ? find.byType(Scaffold) : find.textContaining('Complete Sale').hitTestable());
-    await tester.tap(find.textContaining('Complete Sale'));
+    await pumpUntil(tester, find.textContaining('Complete sale'));
+    await pumpUntil(tester, find.byType(SnackBar).evaluate().isEmpty ? find.byType(Scaffold) : find.textContaining('Complete sale').hitTestable());
+    await tester.tap(find.textContaining('Complete sale'));
     await pumpUntil(tester, find.textContaining('sale saved locally'));
 
     // ── Offline: daily records, in table form ───────────────────────────

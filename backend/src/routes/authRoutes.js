@@ -31,12 +31,17 @@ router.post('/register-customer', bruteForceGuard, validate(registerCustomerSche
 router.post('/login', bruteForceGuard, validate(loginSchema), authController.login);
 router.post('/refresh', validate(refreshSchema), authController.refresh);
 router.get('/me', authenticate, authController.me);
-// Spec §8: POST /auth/register-staff and /auth/register-admin are Super
-// Admin only. Both map to the same handler with `role` in the body; the
-// legacy `/staff` path is kept for the existing client.
-const superadminOnly = [authenticate, requireRole(ROLES.SUPERADMIN), validate(createStaffSchema)];
-router.post('/staff', ...superadminOnly, authController.createStaffAccount);
-router.post('/register-staff', ...superadminOnly, authController.createStaffAccount);
-router.post('/register-admin', ...superadminOnly, authController.createStaffAccount);
+// Both map to the same handler with `role` in the body, which stops an Admin
+// from creating anything but Staff. `/staff` is the path the app uses.
+const adminUp = [authenticate, requireRole(ROLES.SUPERADMIN, ROLES.ADMIN), validate(createStaffSchema)];
+router.post('/staff', ...adminUp, authController.createStaffAccount);
+router.post('/register-staff', ...adminUp, authController.createStaffAccount);
+router.post(
+  '/register-admin',
+  authenticate,
+  requireRole(ROLES.SUPERADMIN),
+  validate(createStaffSchema),
+  authController.createStaffAccount
+);
 
 module.exports = router;

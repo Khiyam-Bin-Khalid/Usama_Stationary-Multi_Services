@@ -8,10 +8,12 @@ class SaleApi {
 
   /// Records a POS sale online. Callers should catch failures and fall back
   /// to the offline queue (see SyncService) rather than losing the sale.
+  /// The server refuses the sale (409) if its total differs from [expectedTotal].
   Future<Map<String, dynamic>> recordSale({
     required String clientTxnId,
     required List<Map<String, dynamic>> items,
     required String paymentMethod,
+    required double expectedTotal,
     bool recordedOffline = false,
   }) => guarded(() async {
     final res = await client.dio.post(
@@ -20,6 +22,7 @@ class SaleApi {
         'clientTxnId': clientTxnId,
         'items': items,
         'paymentMethod': paymentMethod,
+        'expectedTotal': expectedTotal,
         'recordedOffline': recordedOffline,
       },
     );

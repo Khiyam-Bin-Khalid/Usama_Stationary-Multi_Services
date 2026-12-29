@@ -65,7 +65,7 @@ class NotificationsScreen extends ConsumerWidget {
                         decoration: BoxDecoration(color: AppColors.tint(style.$2), borderRadius: BorderRadius.circular(10)),
                         child: Icon(style.$1, color: style.$2),
                       ),
-                      title: Text(n.title, style: TextStyle(fontWeight: n.isRead ? FontWeight.w500 : FontWeight.w700)),
+                      title: Text(n.title, style: TextStyle(fontWeight: n.isRead ? FontWeight.w400 : FontWeight.w600)),
                       subtitle: Text('${n.message}\n${formatDateTime(n.createdAt)}'),
                       isThreeLine: true,
                       trailing: n.isRead ? null : const StatusDot(color: AppColors.accentRed, size: 10),

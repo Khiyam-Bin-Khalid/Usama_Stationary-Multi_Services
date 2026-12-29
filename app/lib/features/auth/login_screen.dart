@@ -120,7 +120,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   ),
                   if (_error != null) ...[
                     const SizedBox(height: 12),
-                    Text(_error!, style: const TextStyle(color: AppColors.accentRed, fontWeight: FontWeight.w600)),
+                    Text(_error!, style: const TextStyle(color: AppColors.accentRed, fontWeight: FontWeight.w500)),
                   ],
                   const SizedBox(height: 24),
                   ElevatedButton(
@@ -179,7 +179,7 @@ class _RoleTile extends StatelessWidget {
       borderRadius: BorderRadius.circular(12),
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 150),
-        padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 8),
+        padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 8),
         decoration: BoxDecoration(
           color: selected ? AppColors.tint(AppColors.primaryOrange) : AppColors.surface,
           borderRadius: BorderRadius.circular(12),
@@ -188,13 +188,13 @@ class _RoleTile extends StatelessWidget {
         child: Column(
           children: [
             Icon(_icon, color: selected ? AppColors.primaryOrange : AppColors.textSecondary),
-            const SizedBox(height: 6),
+            const SizedBox(height: 8),
             Text(
               UserRole.label(role),
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontSize: 12,
-                fontWeight: FontWeight.w700,
+                fontWeight: FontWeight.w600,
                 color: selected ? AppColors.primaryOrange : AppColors.textPrimary,
               ),
             ),

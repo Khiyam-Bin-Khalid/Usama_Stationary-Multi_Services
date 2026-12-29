@@ -7,6 +7,36 @@ const env = require('../config/env');
 const { PAYMENT_METHODS, PAYMENT_STATUSES, ORDER_STATUSES } = require('../utils/constants');
 const { domainEvents, EVENTS } = require('./events');
 
+const toMinorUnits = (rupees) => Math.round(rupees * 100);
+
+/**
+ * Stripe line items that add up to exactly order.total: discounted products,
+ * then tax and delivery. Stripe needs a whole number of paisa per unit, so a
+ * line whose discounted total doesn't divide evenly is sent as one "N × name".
+ */
+function stripeLineItems(order) {
+  const line = (name, amount, quantity = 1, description) => ({
+    price_data: { currency: 'pkr', product_data: { name, ...(description ? { description } : {}) }, unit_amount: amount },
+    quantity,
+  });
+
+  const lines = order.items.map((item) => {
+    const amount = toMinorUnits(item.lineTotal - (item.discount || 0));
+    const description = item.sku ? `SKU ${item.sku}` : undefined;
+    return amount % item.quantity === 0
+      ? line(item.name, amount / item.quantity, item.quantity, description)
+      : line(`${item.quantity} × ${item.name}`, amount, 1, description);
+  });
+  if (order.taxAmount > 0) lines.push(line('Tax', toMinorUnits(order.taxAmount)));
+  if (order.deliveryFee > 0) lines.push(line('Delivery', toMinorUnits(order.deliveryFee)));
+
+  const charged = lines.reduce((sum, l) => sum + l.price_data.unit_amount * l.quantity, 0);
+  if (charged !== toMinorUnits(order.total)) {
+    throw new AppError(500, `Card amount does not match the total of order ${order.orderNumber}`);
+  }
+  return lines;
+}
+
 async function createStripeCheckoutSession(order) {
   if (!stripeClient) {
     throw new AppError(
@@ -18,14 +48,7 @@ async function createStripeCheckoutSession(order) {
   const session = await stripeClient.checkout.sessions.create({
     mode: 'payment',
     payment_method_types: ['card'],
-    line_items: order.items.map((item) => ({
-      price_data: {
-        currency: 'pkr',
-        product_data: { name: item.name, ...(item.sku ? { description: `SKU ${item.sku}` } : {}) },
-        unit_amount: Math.round(item.unitPrice * 100),
-      },
-      quantity: item.quantity,
-    })),
+    line_items: stripeLineItems(order),
     metadata: { orderId: order._id.toString(), orderNumber: order.orderNumber },
     success_url: `${env.clientOrigin}/orders/${order._id}?payment=success`,
     cancel_url: `${env.clientOrigin}/orders/${order._id}?payment=cancelled`,
@@ -201,6 +224,7 @@ async function reviewReceiptPayment({ paymentId, approve, reviewerId, note }) {
 }
 
 module.exports = {
+  stripeLineItems,
   createStripeCheckoutSession,
   handleStripeWebhook,
   attachReceiptUpload,

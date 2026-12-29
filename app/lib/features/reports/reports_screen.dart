@@ -53,7 +53,7 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
     final now = DateTime.now();
     switch (_period) {
       case 'daily':
-        return (now.subtract(const Duration(days: 30)), now);
+        return (DateTime(now.year, now.month, now.day - 30), now);
       case 'weekly':
         return (now.subtract(const Duration(days: 7 * 12)), now);
       case 'monthly':
@@ -311,8 +311,8 @@ class _TrendChart extends StatelessWidget {
             touchTooltipData: LineTouchTooltipData(
               getTooltipItems: (touched) => touched
                   .map((t) => LineTooltipItem(
-                        '${formatPeriodLabel(DateTime.parse(buckets[t.x.toInt()]['period'] as String), period)}\n${currency ? formatCurrency(t.y) : t.y.toInt().toString()}',
-                        const TextStyle(color: Colors.white, fontWeight: FontWeight.w600),
+                        '${formatPeriodLabel(DateTime.parse(buckets[t.x.toInt()]['date'] as String), period)}\n${currency ? formatCurrency(t.y) : t.y.toInt().toString()}',
+                        const TextStyle(color: Colors.white, fontWeight: FontWeight.w500),
                       ))
                   .toList(),
             ),
@@ -339,9 +339,9 @@ class _TrendChart extends StatelessWidget {
                   final i = value.toInt();
                   if (i < 0 || i >= buckets.length || i % labelEvery != 0) return const SizedBox.shrink();
                   return Padding(
-                    padding: const EdgeInsets.only(top: 6),
+                    padding: const EdgeInsets.only(top: 8),
                     child: Text(
-                      formatPeriodLabel(DateTime.parse(buckets[i]['period'] as String), period),
+                      formatPeriodLabel(DateTime.parse(buckets[i]['date'] as String), period),
                       style: const TextStyle(fontSize: 10, color: AppColors.textSecondary),
                     ),
                   );
@@ -419,7 +419,7 @@ class _SummaryTile extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(label, style: Theme.of(context).textTheme.bodySmall),
-            const SizedBox(height: 6),
+            const SizedBox(height: 8),
             Text(value, style: Theme.of(context).textTheme.titleLarge),
           ],
         ),

@@ -137,7 +137,7 @@ class _ReviewCard extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text('Receipt', style: Theme.of(context).textTheme.titleSmall),
-        const SizedBox(height: 6),
+        const SizedBox(height: 8),
         GestureDetector(
           onTap: payment.hasReceipt ? () => showImageViewer(context, payment.receiptImageUrl!, title: 'Receipt · ${order?.orderNumber ?? ''}') : null,
           child: ProductImage(imageUrl: payment.receiptImageUrl, width: wide ? 220 : double.infinity, height: 180),

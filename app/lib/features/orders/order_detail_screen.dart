@@ -206,18 +206,18 @@ class _PaymentCard extends StatelessWidget {
                 StatusBadge(label: paymentStatusLabel(order.paymentStatus), tone: paymentStatusTone(order.paymentStatus)),
               ],
             ),
-            const SizedBox(height: 6),
+            const SizedBox(height: 8),
             Text('${paymentMethodLabel(order.paymentMethod)} · ${formatCurrency(order.total)}', style: Theme.of(context).textTheme.bodySmall),
             if (rejected && payment?.reviewNote != null && payment!.reviewNote!.isNotEmpty) ...[
               const SizedBox(height: 8),
-              Text('Reason: ${payment.reviewNote}', style: const TextStyle(color: AppColors.accentRed, fontWeight: FontWeight.w600)),
+              Text('Reason: ${payment.reviewNote}', style: const TextStyle(color: AppColors.accentRed, fontWeight: FontWeight.w500)),
             ],
             if (needsReceipt) ...[
-              const SizedBox(height: 10),
+              const SizedBox(height: 12),
               Text(rejected
                   ? 'Please upload the correct payment proof. It will be reviewed again by an admin.'
                   : 'Pay ${formatCurrency(order.total)} by bank transfer / JazzCash / EasyPaisa, then upload a screenshot of the receipt. An admin will verify it before your order is confirmed.'),
-              const SizedBox(height: 10),
+              const SizedBox(height: 12),
               FilledButton.icon(
                 onPressed: uploading ? null : onUpload,
                 icon: const Icon(Icons.upload_outlined, size: 18),
@@ -225,7 +225,7 @@ class _PaymentCard extends StatelessWidget {
               ),
             ],
             if (underReview) ...[
-              const SizedBox(height: 10),
+              const SizedBox(height: 12),
               const Text('Your receipt has been uploaded and is waiting for admin verification. You will be notified once it is approved.'),
             ],
             if (payment != null && payment.hasReceipt) ...[
@@ -241,7 +241,7 @@ class _PaymentCard extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text('Uploaded receipt', style: TextStyle(fontWeight: FontWeight.w600)),
+                        const Text('Uploaded receipt', style: TextStyle(fontWeight: FontWeight.w500)),
                         if (payment.receiptUploadedAt != null)
                           Text(formatDateTime(payment.receiptUploadedAt!), style: Theme.of(context).textTheme.bodySmall),
                         if (payment.reviewedAt != null)

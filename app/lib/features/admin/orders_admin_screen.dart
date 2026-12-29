@@ -80,14 +80,14 @@ class _OrdersAdminScreenState extends ConsumerState<OrdersAdminScreen> {
             child: Row(
               children: [
                 ChoiceChip(label: Text('All ($total)'), selected: _queue == null, onSelected: (_) => setState(() => _queue = null)),
-                const SizedBox(width: 6),
+                const SizedBox(width: 8),
                 for (final q in OrderQueue.all) ...[
                   ChoiceChip(
                     label: Text('${q.label} (${_count(counts, q)})'),
                     selected: _queue == q.key,
                     onSelected: (_) => setState(() => _queue = q.key),
                   ),
-                  const SizedBox(width: 6),
+                  const SizedBox(width: 8),
                 ],
               ],
             ),
@@ -123,7 +123,7 @@ class _OrderRow extends StatelessWidget {
     return InkWell(
       onTap: () => context.go('/admin/orders/${order.id}'),
       child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 10),
+        padding: const EdgeInsets.symmetric(vertical: 12),
         child: Row(
           children: [
             OrderThumbnails(items: order.items),
@@ -132,14 +132,14 @@ class _OrderRow extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('${order.orderNumber} · ${formatCurrency(order.total)}', style: const TextStyle(fontWeight: FontWeight.w700)),
+                  Text('${order.orderNumber} · ${formatCurrency(order.total)}', style: const TextStyle(fontWeight: FontWeight.w600)),
                   Text(
                     '${order.customer?.name ?? 'Customer'} · ${formatDateTime(order.createdAt)} · ${order.itemCount} item(s) · ${paymentMethodLabel(order.paymentMethod)}',
                     style: Theme.of(context).textTheme.bodySmall,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                   ),
-                  const SizedBox(height: 6),
+                  const SizedBox(height: 8),
                   Wrap(
                     spacing: 6,
                     runSpacing: 4,

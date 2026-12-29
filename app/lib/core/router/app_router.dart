@@ -68,7 +68,7 @@ final goRouterProvider = Provider<GoRouter>((ref) {
       if (isStaffRole && wantsShopArea) return _posHome;
       if (!isStaffRole && wantsPosArea) return _shopHome;
       // Spec §2: a role may only open the screens its permission row allows
-      // (e.g. staff → /admin/*, admin → /admin/staff or /admin/audit-log).
+      // (e.g. staff → /admin/*, admin → /admin/audit-log).
       if (isStaffRole && wantsPosArea && !Permissions.canAccessPath(user.role, location)) return _posHome;
       return null;
     },
@@ -80,7 +80,7 @@ final goRouterProvider = Provider<GoRouter>((ref) {
         builder: (context, state, child) => PosAdminShell(child: child),
         routes: [
           GoRoute(path: '/dashboard', builder: (context, state) => const DashboardScreen()),
-          GoRoute(path: '/pos', builder: (context, state) => const PosScreen()),
+          GoRoute(path: '/pos', builder: (context, state) => PosScreen(startNewSale: state.uri.queryParameters['tab'] == 'new')),
           GoRoute(path: '/inventory', builder: (context, state) => const InventoryScreen()),
           GoRoute(path: '/inventory/low-stock', builder: (context, state) => const InventoryScreen(initialFilter: 'low')),
           GoRoute(

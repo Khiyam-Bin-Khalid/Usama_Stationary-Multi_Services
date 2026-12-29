@@ -94,14 +94,14 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
                         selected: _category == null,
                         onSelected: (_) => setState(() => _category = null),
                       ),
-                      const SizedBox(width: 6),
+                      const SizedBox(width: 8),
                       for (final c in ProductCategory.all) ...[
                         ChoiceChip(
                           label: Text(ProductCategory.label(c)),
                           selected: _category == c,
                           onSelected: (_) => setState(() => _category = c),
                         ),
-                        const SizedBox(width: 6),
+                        const SizedBox(width: 8),
                       ],
                       const SizedBox(width: 12),
                       FilterChip(
@@ -110,14 +110,14 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
                         onSelected: (v) =>
                             setState(() => _filter = v ? 'low' : 'all'),
                       ),
-                      const SizedBox(width: 6),
+                      const SizedBox(width: 8),
                       FilterChip(
                         label: const Text('Out of stock'),
                         selected: _filter == 'out',
                         onSelected: (v) =>
                             setState(() => _filter = v ? 'out' : 'all'),
                       ),
-                      const SizedBox(width: 6),
+                      const SizedBox(width: 8),
                       IconButton(
                         icon: const Icon(Icons.refresh),
                         onPressed: () => ref.invalidate(_inventoryListProvider),
@@ -666,7 +666,7 @@ class _ProductRow extends StatelessWidget {
     final identity = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(p.name, style: const TextStyle(fontWeight: FontWeight.w600)),
+        Text(p.name, style: const TextStyle(fontWeight: FontWeight.w500)),
         Text(
           'SKU ${p.sku}${p.barcode != null && p.barcode!.isNotEmpty ? ' · Barcode ${p.barcode}' : ''}',
           style: small,
@@ -706,7 +706,7 @@ class _ProductRow extends StatelessWidget {
     );
 
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       child: Row(
         children: [
           ProductImage(imageUrl: p.imageUrl, size: 52),
@@ -718,7 +718,7 @@ class _ProductRow extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
-                  Text(stockText, style: const TextStyle(fontWeight: FontWeight.w600)),
+                  Text(stockText, style: const TextStyle(fontWeight: FontWeight.w500)),
                   Text('Reorder at ${p.reorderThreshold}', style: small),
                 ],
               ),

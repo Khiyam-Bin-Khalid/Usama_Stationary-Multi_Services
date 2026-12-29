@@ -1,6 +1,7 @@
 import 'package:uuid/uuid.dart';
 import '../local/app_database.dart';
 import '../models/cart_item.dart';
+import '../models/promotion.dart';
 import '../models/sale.dart';
 import '../remote/api_client.dart';
 import '../remote/sale_api.dart';
@@ -35,30 +36,35 @@ class PosRepository {
   PosRepository({required this.db, required this.saleApi, bool Function()? isOffline})
       : isOffline = isOffline ?? (() => false);
 
+  /// [promotion] is the discount shown to the customer, from [bestPromotion].
   Future<SaleRecordResult> recordSale({
     required List<CartItem> items,
     required String paymentMethod,
+    AppliedPromotion? promotion,
     String? cashierId,
     String? cashierName,
   }) async {
     final local = db;
     final clientTxnId = 'pos-${_uuid.v4()}';
     final soldAt = DateTime.now();
+    final applied = promotion ?? AppliedPromotion(null, List.filled(items.length, 0));
+    final expectedTotal = items.fold(0.0, (sum, i) => sum + i.lineTotal) - applied.total;
     if (local == null) {
-      await saleApi.recordSale(clientTxnId: clientTxnId, items: _serverItems(items), paymentMethod: paymentMethod);
+      await saleApi.recordSale(clientTxnId: clientTxnId, items: _serverItems(items), paymentMethod: paymentMethod, expectedTotal: expectedTotal);
       return SaleRecordResult(SaleRecordOutcome.syncedOnline, clientTxnId);
     }
 
     // A cart can outlive a sync, so resolve products created offline first.
     final lines = [for (final item in items) (await local.resolveProductId(item.product.id), item)];
     final queue = lines.any((l) => isLocalProductId(l.$1)) || isOffline();
-    if (queue) return _queueSale(local, clientTxnId, soldAt, lines, paymentMethod, cashierId, cashierName);
+    if (queue) return _queueSale(local, clientTxnId, soldAt, lines, applied, paymentMethod, cashierId, cashierName);
 
     try {
       final responseData = await saleApi.recordSale(
         clientTxnId: clientTxnId,
         items: [for (final (id, item) in lines) {'product': id, 'quantity': item.quantity}],
         paymentMethod: paymentMethod,
+        expectedTotal: expectedTotal,
       );
       for (final (id, item) in lines) {
         await local.applyLocalStockDelta(id, -item.quantity);
@@ -72,7 +78,7 @@ class PosRepository {
       return SaleRecordResult(SaleRecordOutcome.syncedOnline, clientTxnId);
     } on ApiException catch (e) {
       if (!e.isServerDown) rethrow; // a real rejection, e.g. out of stock
-      return _queueSale(local, clientTxnId, soldAt, lines, paymentMethod, cashierId, cashierName);
+      return _queueSale(local, clientTxnId, soldAt, lines, applied, paymentMethod, cashierId, cashierName);
     }
   }
 
@@ -84,6 +90,7 @@ class PosRepository {
     String clientTxnId,
     DateTime soldAt,
     List<(String, CartItem)> lines,
+    AppliedPromotion applied,
     String paymentMethod,
     String? cashierId,
     String? cashierName,
@@ -102,18 +109,25 @@ class PosRepository {
       await local.queueSale(
         clientTxnId: clientTxnId,
         items: [
-          for (final (id, item) in lines)
-            {'productId': id, 'quantity': item.quantity, 'name': item.product.name, 'unitPrice': item.product.price},
+          for (final (i, (id, item)) in lines.indexed)
+            {
+              'productId': id,
+              'quantity': item.quantity,
+              'name': item.product.name,
+              'unitPrice': item.product.price,
+              'discount': applied.lineDiscounts[i],
+            },
         ],
         paymentMethod: paymentMethod,
         createdAt: soldAt,
         cashierId: cashierId,
         cashierName: cashierName,
+        promotionId: applied.promotion?.id,
       );
       // Pending in the local sales cache, so it shows in the Daily Sale tab
       // and daily records straight away.
       await local.upsertLocalSale(
-        _buildPendingSale(clientTxnId, soldAt, lines, paymentMethod, cashierId, cashierName),
+        _buildPendingSale(clientTxnId, soldAt, lines, applied, paymentMethod, cashierId, cashierName),
         pending: true,
       );
     });
@@ -127,12 +141,13 @@ class PosRepository {
     String clientTxnId,
     DateTime soldAt,
     List<(String, CartItem)> lines,
+    AppliedPromotion applied,
     String paymentMethod,
     String? cashierId,
     String? cashierName,
   ) {
     final lineItems = [
-      for (final (id, item) in lines)
+      for (final (i, (id, item)) in lines.indexed)
         SaleLineItem(
           productId: id,
           name: item.product.name,
@@ -142,17 +157,20 @@ class PosRepository {
           unitPrice: item.product.price,
           quantity: item.quantity.toDouble(),
           lineTotal: item.product.price * item.quantity,
+          discount: applied.lineDiscounts[i],
         ),
     ];
-    final total = lineItems.fold(0.0, (s, i) => s + i.lineTotal);
+    final subtotal = lineItems.fold(0.0, (s, i) => s + i.lineTotal);
     return Sale(
       id: clientTxnId,
       clientTxnId: clientTxnId,
       invoiceNumber: 'PENDING',
       items: lineItems,
-      subtotal: total,
+      subtotal: subtotal,
+      discountTotal: applied.total,
+      promotionName: applied.promotion?.name,
       taxAmount: 0,
-      total: total,
+      total: subtotal - applied.total,
       paymentMethod: paymentMethod,
       createdAt: soldAt,
       recordedOffline: true,
